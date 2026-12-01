@@ -1894,7 +1894,7 @@ async function histLoad(){
   S.histPriv=true;
   const qn=(f.q||'').trim(),isNo=/^\d+$/.test(qn),byName=!!qn&&!isNo;
   const mk=(tb,dc,items)=>{
-    let q=db.from(tb).select('id,'+dc+',currency,rate,partner_id,rep_id,total,paid,discount,voided_at,created_at,'+(S.noNo?'':'invoice_no,')+(byName?'partners!inner(name,phone)':'partners(name,phone)')+','+items);
+    let q=db.from(tb).select('id,'+dc+',currency,rate,partner_id,'+(tb=='sales'?'rep_id,':'')+'total,paid,discount,voided_at,created_at,'+(S.noNo?'':'invoice_no,')+(byName?'partners!inner(name,phone)':'partners(name,phone)')+','+items);
     if(f.from)q=q.gte(dc,f.from);
     if(f.to)q=q.lte(dc,f.to);
     if(f.st=='void')q=q.not('voided_at','is',null);else if(f.st=='open'||f.st=='debt')q=q.is('voided_at',null);
