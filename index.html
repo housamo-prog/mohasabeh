@@ -701,7 +701,17 @@ function newShopView(){
   <button class="b s" style="width:100%;margin-top:8px" onclick="load()">تحديث</button></div></main>`
 }
 async function mk(...args){return runMutationOnce('mk',()=>_once_mk(...args))}
-async function _once_mk(){const n=$('#sn').value.trim();if(!n)return;const lbl=(($('#sbl')||{}).value||'').trim()||'ل.س';const r=await call('create_shop',{p_name:n});if(r===undefined)return;if(lbl!=='ل.س'){const q=await db.rpc('set_base_label',{p_shop:r,p_label:lbl});if(q.error)toast('أُنشئ المحل لكن تعذّر حفظ اسم العملة: '+q.error.message)}const fm=(($('#sbf')||{}).value||'').trim();if(fm){const q2=await db.rpc('set_base_forms',{p_shop:r,p_forms:fm});if(q2.error)toast('تعذّر حفظ صيغ التفقيط: '+q2.error.message)}load()}
+async function _once_mk(){
+  const n=$('#sn').value.trim();if(!n)return;
+  const lbl=(($('#sbl')||{}).value||'').trim()||'ل.س';
+  const fmRaw=(($('#sbf')||{}).value||'').trim();
+  const v=validBaseName(lbl,fmRaw);
+  if(!v.ok)return toast(v.msg);
+  const r=await call('create_shop',{p_name:n});if(r===undefined)return;
+  if(v.label!=='ل.س'){const q=await db.rpc('set_base_label',{p_shop:r,p_label:v.label});if(q.error)toast('أُنشئ المحل لكن تعذّر حفظ اسم العملة: '+q.error.message)}
+  if(v.forms){const q2=await db.rpc('set_base_forms',{p_shop:r,p_forms:v.forms});if(q2.error)toast('أُنشئ المحل لكن تعذّر حفظ صيغ التفقيط: '+q2.error.message)}
+  load()
+}
 
 /* ---- الهيكل ---- */
 const TABS={home:'الرئيسية',sale:'بيع',buy:'شراء',hist:'الفواتير',prod:'المنتجات',offers:'العروض التجارية',daily:'الحركة اليومية',closing:'إغلاق الصندوق اليومي',reps:'المندوبون',cheques:'الشيكات',pmov:'كشف حركة المادة',stmt:'كشف الحساب',bcast:'رسائل واتساب جماعية',excel:'تصدير واستيراد Excel',stocktake:'الجرد السنوي',expiry:'صلاحية المنتجات',audit:'سجل العمليات',debt:'الديون',recon:'مطابقة الحسابات',rcv:'القبض والدفع',vch:'السندات',rep:'التقارير',stock:'المخزون',mfg:'التصنيع',acc:'الحسابات',curr:'إدارة العملات',memo:'المفكرة',team:'الفريق',co:'بيانات الشركة',bkp:'النسخ الاحتياطي',help:'الدليل',open:'افتتاحي'};
@@ -4001,6 +4011,43 @@ function pmovPrint(){
 
 /* ====== اسم العملة الأساسية للعرض ====== */
 const BCUR=()=>(S.shop&&S.shop.base_label)||'ل.س';
+
+/* ====== تعديل اسم العملة الأساسية وصيغ التفقيط ====== */
+async function baseNameSave(){
+  if(S.role!=='owner')return toast('للمالك فقط');
+  const vb=validBaseName(($('#bnl')||{}).value,($('#bnf')||{}).value);
+  if(!vb.ok)return toast(vb.msg);
+  const lbl=vb.label,forms=vb.forms;
+  if(lbl!==(S.shop.base_label||'ل.س')){
+    const r=await db.rpc('set_base_label',{p_shop:S.shop.id,p_label:lbl});
+    if(r.error)return toast(r.error.message);
+    S.shop.base_label=lbl;
+  }
+  if(forms!==(S.shop.base_forms||'')){
+    const r2=await db.rpc('set_base_forms',{p_shop:S.shop.id,p_forms:forms});
+    if(r2.error)return toast(r2.error.message);
+    S.shop.base_forms=forms||null;
+  }
+  toast('تم حفظ اسم العملة ✓');
+  coV();
+}
+
+/* ====== التحقق من اسم العملة وصيغ التفقيط قبل الحفظ ====== */
+function validBaseName(label,formsRaw){
+  const L=String(label||'').trim();
+  if(!L)return{ok:false,msg:'اكتب اسم العملة'};
+  if(L.length>12)return{ok:false,msg:'اسم العملة يجب ألا يتجاوز 12 حرفاً'};
+  if(/[0-9٠-٩]/.test(L))return{ok:false,msg:'اسم العملة لا يحتوي أرقاماً'};
+  let forms='';
+  const F=String(formsRaw||'').trim();
+  if(F){
+    const parts=F.replace(/[،,\/]/g,'|').split('|').map(x=>x.trim());
+    if(parts.length!==3)return{ok:false,msg:'صيغ التفقيط تحتاج ثلاث كلمات: المفرد ثم المثنى ثم الجمع، مفصولة بـ | أو ، أو /'};
+    if(parts.some(p=>!p||p.length>20||/[0-9٠-٩]/.test(p)))return{ok:false,msg:'كل صيغة من 1 إلى 20 حرفاً بدون أرقام'};
+    forms=parts.join('|');
+  }
+  return{ok:true,label:L,forms};
+}
 async function addPart(...args){return runMutationOnce('addPart',()=>_once_addPart(...args))}
 async function _once_addPart(){
   const n=$('#an').value.trim();if(!n)return toast('الاسم مطلوب');
@@ -4267,7 +4314,7 @@ const coHdr=()=>`<h3 style="text-align:center;margin:0">${esc(S.shop.name)}</h3>
 const coFtr=()=>S.shop.invoice_note?`<hr><div style="text-align:center">${esc(S.shop.invoice_note)}</div>`:'';
 function coV(){
   const s=S.shop;S._wi=undefined;
-  $('#v').innerHTML=`${S.role==='owner'?`<div class=card><b>إقفال الفترة</b><div class=m>لا يمكن تسجيل أو تعديل أي حركة بتاريخ يساوي تاريخ الإقفال أو يسبقه. اتركه فارغاً لإلغاء الإقفال.</div><div class=m style="margin-top:8px">الفترة مقفلة حتى: <b>${esc(S.shop.period_lock||'لا يوجد')}</b></div><input type=date id=plk dir=ltr value="${esc(S.shop.period_lock||'')}" style="margin-top:6px"><div class=row style="margin-top:8px"><button class=b onclick="periodLockSave()">حفظ الإقفال</button></div></div>`:''}<div class=card><b>بيانات الشركة</b><div class=m>تظهر أعلى الفواتير والسندات وكشوف الحساب عند الطباعة.</div>
+  $('#v').innerHTML=`${S.role==='owner'?`<div class=card><b>اسم العملة الأساسية</b><div class=m>يظهر في الفواتير والكشوف والتقارير. الرمز الداخلي للعملة لا يتغير.</div><div class=m style="margin-top:8px">الاسم الحالي: <b>${esc(BCUR())}</b></div><input id=bnl maxlength="12" value="${esc(S.shop.base_label||'ل.س')}" placeholder="مثل ل.س أو درهم" style="margin-top:6px"><div class=m style="margin-top:6px">صيغ التفقيط (اختياري): مفرد|مثنى|جمع</div><input id=bnf maxlength="60" dir=rtl value="${esc(S.shop.base_forms||'')}" placeholder="درهم|درهمان|دراهم"><div class=row style="margin-top:8px"><button class=b onclick="baseNameSave()">حفظ اسم العملة</button></div></div>`:''}${S.role==='owner'?`<div class=card><b>إقفال الفترة</b><div class=m>لا يمكن تسجيل أو تعديل أي حركة بتاريخ يساوي تاريخ الإقفال أو يسبقه. اتركه فارغاً لإلغاء الإقفال.</div><div class=m style="margin-top:8px">الفترة مقفلة حتى: <b>${esc(S.shop.period_lock||'لا يوجد')}</b></div><input type=date id=plk dir=ltr value="${esc(S.shop.period_lock||'')}" style="margin-top:6px"><div class=row style="margin-top:8px"><button class=b onclick="periodLockSave()">حفظ الإقفال</button></div></div>`:''}<div class=card><b>بيانات الشركة</b><div class=m>تظهر أعلى الفواتير والسندات وكشوف الحساب عند الطباعة.</div>
   <div class=m style="margin-top:8px">العنوان</div><input id=cad value="${esc(s.address||'')}" placeholder="مثال: حلب - الجميلية - شارع ...">
   <div class=m>أرقام الهاتف (يمكنك كتابة أكثر من رقم)</div><input id=cph dir=ltr value="${esc(s.phones||'')}" placeholder="0933 000 000 - 021 000 0000">
   <div class=m>رقم واتساب المحل (يظهر كرمز QR أعلى فواتير البيع، اتركه فارغاً لإخفائه)</div><input id=cwa dir=ltr inputmode=tel value="${esc(s.whatsapp||'')}" placeholder="0933 000 000">
