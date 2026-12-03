@@ -695,13 +695,13 @@ async function refresh(){
   cashBar();saveCache()
 }
 function newShopView(){
-  $('#app').innerHTML=`<main><div class=card><h3>أنشئ محلك</h3><input id=sn placeholder="اسم المحل">
+  $('#app').innerHTML=`<main><div class=card><h3>أنشئ محلك</h3><input id=sn placeholder="اسم المحل"> <input id=sbl placeholder="اسم العملة الأساسية (مثل ل.س أو درهم)" value="ل.س" maxlength="12">
   <button class=b onclick="mk()">إنشاء (تجربة 14 يوماً)</button></div>
   <div class=card><div class=m>إذا كنت كاشيراً: اطلب من المالك إضافة إيميلك، ثم اضغط تحديث.</div>
   <button class="b s" style="width:100%;margin-top:8px" onclick="load()">تحديث</button></div></main>`
 }
 async function mk(...args){return runMutationOnce('mk',()=>_once_mk(...args))}
-async function _once_mk(){const n=$('#sn').value.trim();if(!n)return;const r=await call('create_shop',{p_name:n});if(r!==undefined)load()}
+async function _once_mk(){const n=$('#sn').value.trim();if(!n)return;const lbl=(($('#sbl')||{}).value||'').trim()||'ل.س';const r=await call('create_shop',{p_name:n});if(r===undefined)return;if(lbl!=='ل.س'){const q=await db.rpc('set_base_label',{p_shop:r,p_label:lbl});if(q.error)toast('أُنشئ المحل لكن تعذّر حفظ اسم العملة: '+q.error.message)}load()}
 
 /* ---- الهيكل ---- */
 const TABS={home:'الرئيسية',sale:'بيع',buy:'شراء',hist:'الفواتير',prod:'المنتجات',offers:'العروض التجارية',daily:'الحركة اليومية',closing:'إغلاق الصندوق اليومي',reps:'المندوبون',cheques:'الشيكات',pmov:'كشف حركة المادة',stmt:'كشف الحساب',bcast:'رسائل واتساب جماعية',excel:'تصدير واستيراد Excel',stocktake:'الجرد السنوي',expiry:'صلاحية المنتجات',audit:'سجل العمليات',debt:'الديون',recon:'مطابقة الحسابات',rcv:'القبض والدفع',vch:'السندات',rep:'التقارير',stock:'المخزون',mfg:'التصنيع',acc:'الحسابات',curr:'إدارة العملات',memo:'المفكرة',team:'الفريق',co:'بيانات الشركة',bkp:'النسخ الاحتياطي',help:'الدليل',open:'افتتاحي'};
@@ -1274,12 +1274,12 @@ async function pdfBuild(pages){
   return pdf.output('blob')
 }
 function invPages(x){
-  const dual=x.kind=='sale'&&dualOn(),R=dualR(x),M=a=>dual?dualL(x,a):fmt(a)+' '+cu,cu=x.currency=='USD'?'$':'ل.س',N=x.items.some(i=>String(i.n).length>38||i.note)?10:14,ch=[];
+  const dual=x.kind=='sale'&&dualOn(),R=dualR(x),M=a=>dual?dualL(x,a):fmt(a)+' '+cu,cu=x.currency=='USD'?'$':BCUR(),N=x.items.some(i=>String(i.n).length>38||i.note)?10:14,ch=[];
   for(let i=0;i<x.items.length;i+=N)ch.push(x.items.slice(i,i+N));if(!ch.length)ch.push([]);
   return ch.map((c,pi)=>{const last=pi==ch.length-1;
     const body=(pi==0?`${x.kind=='sale'?waQrHtml(70):''}<div style="display:flex;justify-content:space-between;margin-bottom:10px;font-size:13px"><span><b>${x.kind=='sale'?'الزبون':'المورد'}:</b> ${esc(x.partners?.name||'نقدي')}</span><span><b>التاريخ:</b> ${x.date}</span><span><b>${x.invoice_no?'رقم الفاتورة':'المرجع'}:</b> <span dir=ltr>${x.invoice_no||String(x.id).slice(-6).toUpperCase()}</span></span></div>`:'')
-    +`<table style="width:100%;border-collapse:collapse"><tr><th ${TH}>#<th ${TH}>الصنف<th ${TH}>الكمية${dual?`<th ${TH}>السعر (ل.س)<th ${TH}>السعر ($)<th ${TH}>الإجمالي (ل.س)<th ${TH}>الإجمالي ($)`:`<th ${TH}>السعر<th ${TH}>الإجمالي`}</tr>${c.map((i,k)=>{const L=lineU(i);return `<tr><td ${TD}>${pi*N+k+1}<td ${TD}>${esc(i.n)}${i.note?`<div style="font-size:11px;color:#555">ملاحظة: ${esc(i.note)}</div>`:''}<td ${TD}>${fmt(L.q)} ${esc(L.u)}${dual?`<td ${TD}>${fmt(dualV(x,L.p).s)}<td ${TD}>${fmt(dualV(x,L.p).u)}<td ${TD}>${fmt(dualV(x,L.t).s)}<td ${TD}>${fmt(dualV(x,L.t).u)}`:`<td ${TD}>${fmt(L.p)}<td ${TD}>${fmt(L.t)}`}</tr>`}).join('')}</table>`
-    +(last?`<div style="margin-top:14px;font-size:14px;width:58%;margin-inline-start:auto">${+x.discount>0?`<div style="display:flex;justify-content:space-between"><span>المجموع قبل الحسم</span><span>${M(+x.total+ +x.discount)}</span></div><div style="display:flex;justify-content:space-between"><span>${x.kind=='sale'?'الحسم الممنوح':'الحسم المكتسب'}</span><span>-${M(x.discount)}</span></div>`:''}<div style="display:flex;justify-content:space-between"><span>${+x.discount>0?'الصافي':'الإجمالي'}</span><b>${M(x.total)}</b></div><div style="display:flex;justify-content:space-between"><span>المدفوع</span><span>${M(x.paid)}</span></div><div style="display:flex;justify-content:space-between;border-top:1px solid #999;margin-top:4px;padding-top:4px"><span>المتبقي</span><b>${M(x.total-x.paid)}</b></div>${dual?`<div style="font-size:11px;color:#555;margin-top:6px">سعر الصرف: 1$ = ${fmt(R.ru)} ل.س</div>`:''}</div><div style="margin-top:10px;font-size:13px">${tafqeet(x.total,x.currency)}</div><div style="margin-top:4px;font-size:13px">${invCnt(x)}</div>${x.voided_at?'<div style="text-align:center;color:#c0392b;font-size:28px;font-weight:700;margin-top:22px">ملغاة</div>':''}`:'');
+    +`<table style="width:100%;border-collapse:collapse"><tr><th ${TH}>#<th ${TH}>الصنف<th ${TH}>الكمية${dual?`<th ${TH}>السعر (${BCUR()})<th ${TH}>السعر ($)<th ${TH}>الإجمالي (${BCUR()})<th ${TH}>الإجمالي ($)`:`<th ${TH}>السعر<th ${TH}>الإجمالي`}</tr>${c.map((i,k)=>{const L=lineU(i);return `<tr><td ${TD}>${pi*N+k+1}<td ${TD}>${esc(i.n)}${i.note?`<div style="font-size:11px;color:#555">ملاحظة: ${esc(i.note)}</div>`:''}<td ${TD}>${fmt(L.q)} ${esc(L.u)}${dual?`<td ${TD}>${fmt(dualV(x,L.p).s)}<td ${TD}>${fmt(dualV(x,L.p).u)}<td ${TD}>${fmt(dualV(x,L.t).s)}<td ${TD}>${fmt(dualV(x,L.t).u)}`:`<td ${TD}>${fmt(L.p)}<td ${TD}>${fmt(L.t)}`}</tr>`}).join('')}</table>`
+    +(last?`<div style="margin-top:14px;font-size:14px;width:58%;margin-inline-start:auto">${+x.discount>0?`<div style="display:flex;justify-content:space-between"><span>المجموع قبل الحسم</span><span>${M(+x.total+ +x.discount)}</span></div><div style="display:flex;justify-content:space-between"><span>${x.kind=='sale'?'الحسم الممنوح':'الحسم المكتسب'}</span><span>-${M(x.discount)}</span></div>`:''}<div style="display:flex;justify-content:space-between"><span>${+x.discount>0?'الصافي':'الإجمالي'}</span><b>${M(x.total)}</b></div><div style="display:flex;justify-content:space-between"><span>المدفوع</span><span>${M(x.paid)}</span></div><div style="display:flex;justify-content:space-between;border-top:1px solid #999;margin-top:4px;padding-top:4px"><span>المتبقي</span><b>${M(x.total-x.paid)}</b></div>${dual?`<div style="font-size:11px;color:#555;margin-top:6px">سعر الصرف: 1$ = ${fmt(R.ru)} ${BCUR()}</div>`:''}</div><div style="margin-top:10px;font-size:13px">${tafqeet(x.total,x.currency)}</div><div style="margin-top:4px;font-size:13px">${invCnt(x)}</div>${x.voided_at?'<div style="text-align:center;color:#c0392b;font-size:28px;font-weight:700;margin-top:22px">ملغاة</div>':''}`:'');
     return {title:invTitle(x)+(x.voided_at?' (ملغاة)':''),sub:x.kind=='sale'?'بيع':'شراء',body,last}})
 }
 function stmtPages(o,f,t,rows,det){
@@ -1969,7 +1969,7 @@ function printObj(x){
   const dual=x.kind=='sale'&&dualOn(),m=a=>dual?dualL(x,a):fmt(a),R=dualR(x);
   $('#rcpt').innerHTML=`${coHdr()}<div style="text-align:center;font-size:17px;font-weight:700;margin-top:4px">${invTitle(x)}${x.voided_at?' (ملغاة)':''}</div>${x.kind=='sale'?waQrHtml(80):''}<div style="text-align:center">${x.kind=='sale'?'بيع':'شراء'}${x.invoice_no?' رقم '+x.invoice_no:''} · ${x.date}</div><hr>
   <table>${x.items.map(i=>{const L=lineU(i);return dual?`<tr><td>${esc(i.n)}${i.note?`<br><small>${esc(i.note)}</small>`:''}<td>${fmt(L.q)} ${esc(L.u)}×<br>${dualS(x,L.p)}<td>${dualS(x,L.t)}`:`<tr><td>${esc(i.n)}${i.note?`<br><small>${esc(i.note)}</small>`:''}<td>${fmt(L.q)} ${esc(L.u)}×${fmt(L.p)}<td>${fmt(L.t)}`}).join('')}</table><hr>
-  ${+x.discount>0?`المجموع قبل الحسم: ${m(+x.total+ +x.discount)}<br>${x.kind=='sale'?'الحسم الممنوح':'الحسم المكتسب'}: -${m(x.discount)}<br>`:''}<b>${+x.discount>0?'الصافي':'الإجمالي'}: ${dual?dualL(x,x.total):fmt(x.total)+' '+x.currency}</b><br>المدفوع: ${m(x.paid)}<br>المتبقي: ${m(x.total-x.paid)}${dual?`<br><small>سعر الصرف: 1$ = ${fmt(R.ru)} ل.س</small>`:''}<hr><div style="font-size:12px">${tafqeet(x.total,x.currency)}</div><div style="font-size:11px;margin-top:4px">${invCnt(x)}</div>`;
+  ${+x.discount>0?`المجموع قبل الحسم: ${m(+x.total+ +x.discount)}<br>${x.kind=='sale'?'الحسم الممنوح':'الحسم المكتسب'}: -${m(x.discount)}<br>`:''}<b>${+x.discount>0?'الصافي':'الإجمالي'}: ${dual?dualL(x,x.total):fmt(x.total)+' '+x.currency}</b><br>المدفوع: ${m(x.paid)}<br>المتبقي: ${m(x.total-x.paid)}${dual?`<br><small>سعر الصرف: 1$ = ${fmt(R.ru)} ${BCUR()}</small>`:''}<hr><div style="font-size:12px">${tafqeet(x.total,x.currency)}</div><div style="font-size:11px;margin-top:4px">${invCnt(x)}</div>`;
   $('#rcpt').insertAdjacentHTML('beforeend',coFtr());
   print()
 }
@@ -3998,6 +3998,9 @@ function pmovPrint(){
   repPrint('كشف حركة المادة: '+esc(p.name||''),S.pmv.from+' ← '+S.pmv.to+' · الوحدة: '+esc(p.unit||''),
     tblHtml(PMOV_COLS,B.rows.map(r=>[r.day,esc(r.label),r.qin!=null?fmt(r.qin):'',r.qout!=null?fmt(r.qout):'',r.bal!=null?fmt(r.bal):'',esc(r.cost||'')]),['المجموع','',fmt(B.tin),fmt(B.tout),fmt(B.closing),''],THP,TDP));
 }
+
+/* ====== اسم العملة الأساسية للعرض ====== */
+const BCUR=()=>(S.shop&&S.shop.base_label)||'ل.س';
 async function addPart(...args){return runMutationOnce('addPart',()=>_once_addPart(...args))}
 async function _once_addPart(){
   const n=$('#an').value.trim();if(!n)return toast('الاسم مطلوب');
