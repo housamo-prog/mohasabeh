@@ -324,7 +324,7 @@ let S={shop:null,prods:[],parts:[],cart:[],cur:'SYP',mode:'sale',tab:'home',wh:l
 const lvl=(p,w)=>S.lv[p+'|'+w]||0;
 const whHint=id=>S.whs.filter(w=>w.id!=S.wh&&lvl(id,w.id)>0).map(w=>w.name+' ('+fmt(lvl(id,w.id))+')').join('، ');
 const rate=c=>{if(c==='SYP')return 1;if(c==='USD')return +S.shop?.usd_rate||1;const x=(S.currencies||[]).find(v=>v.code===c);return +(x?.rate_to_syp)||1};
-const curRows=()=>{const a=(S.currencies||[]).filter(x=>x.is_active!==false);return a.length?a:[{code:'SYP',name:'ليرة سورية',rate_to_syp:1},{code:'USD',name:'دولار أمريكي',rate_to_syp:+S.shop?.usd_rate||1}]};
+const curRows=()=>{const a=(S.currencies||[]).filter(x=>x.is_active!==false).map(x=>x.code==='SYP'?{...x,name:BCUR()}:x);return a.length?a:[{code:'SYP',name:BCUR(),rate_to_syp:1},{code:'USD',name:'دولار أمريكي',rate_to_syp:+S.shop?.usd_rate||1}]};
 const curOptions=(selected='SYP')=>curRows().map(c=>`<option value="${esc(c.code)}"${c.code===selected?' selected':''}>${esc(c.name)} (${esc(c.code)})</option>`).join('');
 const curDlgOptions=()=>curRows().map(c=>[c.code,`${c.name} (${c.code})`]);
 const tierName=t=>({retail:'المفرق',semi_wholesale:'نصف الجملة',wholesale:'الجملة'}[t]||'المفرق');
@@ -746,7 +746,7 @@ async function currencyV(){
   if(!error&&data){S.currencies=data.filter(x=>x.is_active!==false);const u=S.currencies.find(x=>x.code==='USD');if(u)u.rate_to_syp=+S.shop.usd_rate||u.rate_to_syp}
   const L=curRows();
   $('#v').innerHTML=`${usdPriceCard()}<div class=card><div class=sec-h><b>${ic('dollar',18)} إدارة العملات وأسعار الصرف</b><button class="b s" onclick="currencyForm()">+ إضافة عملة</button></div>
-  <div class=m>سعر الصرف هنا هو قيمة وحدة العملة مقابل الليرة السورية. العملة الأساسية في الدفاتر ما زالت الليرة، وفواتير القبض والبيع الحالية تدعم الليرة والدولار.</div>
+  <div class=m>سعر الصرف هنا هو قيمة وحدة العملة مقابل ${esc(BCUR())}. العملة الأساسية في الدفاتر ما زالت ${esc(BCUR())}، وفواتير القبض والبيع الحالية تدعم ${esc(BCUR())} والدولار.</div>
   ${error?'<div class="note card bad">تعذّر تحميل جدول العملات. نفّذ ملف التحديث SQL المرفق أولاً.</div>':''}
   ${L.map(c=>`<div class=it><span><b>${esc(c.name)}</b><br><span class=m>${esc(c.code)} · ${c.code==='SYP'?'عملة الأساس':c.code==='USD'?'تُحدّث من سعر الدولار أعلى النظام':'سعر الوحدة بالليرة'}</span></span><span style="text-align:end"><b>${fmt(c.code==='USD'?S.shop.usd_rate:c.rate_to_syp)}</b><br>${c.code==='SYP'?'<span class=m>ثابتة</span>':`<button class="b s" style="padding:5px 9px" onclick="currencyEdit('${esc(c.id||c.code)}')">تعديل</button> ${c.code==='USD'?'':`<button class="b s neg" style="padding:5px 9px" onclick="currencyDisable('${esc(c.id)}')">تعطيل</button>`}`}</span></div>`).join('')}
   </div>`;
@@ -3764,7 +3764,7 @@ function usdPriceCard(){
   if(S.role!=='owner')return '';
   const n=(S.prods||[]).filter(p=>p.active!==false&&(p.sale_currency||'SYP')!=='USD').length;
   return `<div class=card><b>تسعير المواد بالدولار</b>
-    <div class=m>المواد المسعّرة بالليرة: <b>${n}</b>. المواد المسعّرة بالدولار تتغير أسعارها بالليرة تلقائياً مع كل تغيير لسعر الصرف.</div>
+    <div class=m>المواد المسعّرة بـ${esc(BCUR())}: <b>${n}</b>. المواد المسعّرة بالدولار تتغير أسعارها بـ${esc(BCUR())} تلقائياً مع كل تغيير لسعر الصرف.</div>
     ${n?`<button class=b style="width:100%;margin-top:8px" onclick="toUsdPrices()">تحويل ${n} مادة إلى التسعير بالدولار</button>`:'<div class=m style="margin-top:6px">كل المواد مسعّرة بالدولار ✓</div>'}</div>`;
 }
 async function toUsdPrices(){
