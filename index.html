@@ -1067,7 +1067,7 @@ async function partnerV(id){
   ${c?`<h3 class="${r>0?'neg':''}">لنا عليه: ${fmt(r)}</h3>`:''}${sp?`<h3 class="${pa>0?'neg':''}">له علينا: ${fmt(pa)}</h3>`:''}${cl}${p.blocked?'<div class="m neg">🚫 الحساب موقوف: لا يمكن البيع الآجل</div>':''}${+p.credit_limit>0?`<div class="m ${r>+p.credit_limit?'neg':''}">سقف الدين: ${fmt(p.credit_limit)} ${BCUR()}${r>+p.credit_limit?' (تجاوز السقف)':''}</div>`:''}
   ${c&&r>0?`<button class="b wa" style="width:100%;margin:8px 0" onclick="remind('${id}')">${ic('wa',18)} تذكير عبر واتساب</button><div class="m rl" data-rl="${id}" style="text-align:center;margin:-4px 0 8px">${rlTxt(id)}</div>`:''}
   <div class=row>${c?`<button class=b onclick="rcvGo('${id}','receipt')">سند قبض</button>`:''}${sp?`<button class=b onclick="rcvGo('${id}','payment')">سند دفع</button>`:''}</div>
-  <div class=row style="margin-top:8px">${sp?`<button class="b s" onclick="supplierPricesV('${id}')">أسعار الشراء</button>`:''}${tabOk('recon')?`<button class="b s" onclick="reconGo('partner','${id}')">مطابقة الحساب</button>`:''}<button class="b s" onclick="openBal('${id}')">رصيد افتتاحي</button>${p.kind=='both'?`<button class="b s" onclick="offsetP('${id}',${Math.max(0,Math.min(r,pa))})">مقاصة</button>`:''}<button class="b s" onclick="editPartner('${id}')">تعديل</button></div>
+  <div class=row style="margin-top:8px">${sp?`<button class="b s" onclick="supplierPricesV('${id}')">أسعار الشراء</button>`:''}${tabOk('recon')?`<button class="b s" onclick="reconGo('partner','${id}')">مطابقة الحساب</button>`:''}<button class="b s" onclick="openBal('${id}')">رصيد افتتاحي</button>${p.kind=='both'?`<button class="b s" onclick="offsetP('${id}',${Math.max(0,Math.min(r,pa))})">مقاصة</button>${p.kind!='supplier'?`<button class="b s" onclick="discountP('${id}','customer')">حسم للزبون</button>`:''}${p.kind!='customer'?`<button class="b s" onclick="discountP('${id}','supplier')">حسم من المورد</button>`:''}`:''}<button class="b s" onclick="editPartner('${id}')">تعديل</button></div>
   <button class="b s" style="width:100%;margin-top:8px" onclick="debtV()">رجوع</button></div><div class=card id=stm></div>`;
   stmtCard({partner:id,nat:p.kind!='supplier',title:'كشف حساب '+KL(p.kind)+' '+p.name+(p.kind=='both'?' (الرصيد الصافي: موجب = لنا عليه، سالب = له علينا)':'')})
 }
@@ -1742,12 +1742,16 @@ const GUIDE=[
 <li>يجهّز البرنامج ملف PDF ببيانات شركتك، ثم تظهر نافذة: <b>إرسال عبر واتساب</b> (تختار واتساب ثم جهة الاتصال)، أو <b>فتح محادثة</b> الزبون برسالة جاهزة (إذا كان رقم هاتفه مسجّلاً)، أو <b>تنزيل الملف</b> لإرفاقه يدوياً.</li>
 <li>واتساب لا يسمح لأي موقع بإرفاق الملف بمحادثة محددة تلقائياً، لذلك تختار جهة الاتصال بنفسك. سجّل أرقام هواتف الزبائن بالصيغة المحلية (مثل 0933...) لتعمل المحادثة المباشرة.</li>
 <li>أول مرة يحتاج إنترنت لتحميل مكتبة إنشاء PDF.</li></ul>`},
-{t:'📶 العمل بدون إنترنت وتثبيت التطبيق',o:0,h:`<ul>
-<li>إذا انقطع الإنترنت يظهر شريط أصفر أعلى الصفحة. تتابع البيع والشراء كالمعتاد (بما في ذلك الوحدات والعروض والحسم)، وتظهر رسالة تؤكد أن الفاتورة <b>حُفظت على جهازك وستُرحَّل تلقائياً عند عودة الاتصال</b> (ويمكنك طباعة الوصل). تجد العمليات المنتظرة في تبويب الفواتير.</li>
-<li><b>لا تسجّل الخروج</b> قبل أن تُرحَّل العمليات المنتظرة. وبقية الشاشات (التقارير، الحسابات، المرتجعات...) تحتاج اتصالاً.</li>
-<li><b>للتثبيت كتطبيق:</b> افتح الموقع من Chrome، واضغط زر <b>📲 تثبيت التطبيق</b> أسفل الصفحة إن ظهر، أو النقاط الثلاث ثم <b>تثبيت التطبيق</b>. على الآيفون: Safari ← مشاركة ← إضافة إلى الشاشة الرئيسية.</li>
-<li>إذا لم يظهر خيار التثبيت اضغط <b>فحص التثبيت</b> في آخر هذه الصفحة ليخبرك ما الناقص.</li>
-<li>مسح الباركود بالكاميرا يطلب إذن الكاميرا أول مرة، ويحتاج إنترنت مرة واحدة لتحميله.</li></ul>`},
+{t:'📶 الاتصال بالإنترنت وتثبيت التطبيق على الجوال',o:0,h:`<ul>
+<li>البرنامج يعمل على الإنترنت. إذا انقطع الاتصال يظهر تنبيه أعلى الصفحة يخبرك بذلك.</li>
+<li>أثناء الانقطاع تستطيع متابعة البيع والشراء. تُحفظ العمليات على هذا الجهاز، وتُرسل تلقائياً عند عودة الاتصال.</li>
+<li>العمليات التي لم تُرسل بعد تظهر في تبويب <b>الفواتير</b>، فتعرف ما ينتظر الإرسال.</li>
+<li><b>لا تسجّل الخروج قبل أن تُرسل العمليات المنتظرة</b>، لأنها محفوظة على هذا الجهاز.</li>
+<li>التقارير والحسابات والمرتجعات وغيرها تحتاج اتصالاً بالإنترنت.</li>
+<li><b>لتثبيت البرنامج كتطبيق على الجوال:</b> افتح الموقع من Chrome، واضغط زر <b>📲 تثبيت التطبيق</b> إن ظهر، أو من القائمة (النقاط الثلاث) اختر <b>تثبيت التطبيق</b>. على الآيفون من Safari اختر مشاركة ثم <b>إضافة إلى الشاشة الرئيسية</b>.</li>
+<li>إذا لم يظهر خيار التثبيت، اضغط <b>فحص التثبيت</b> في آخر هذه الصفحة ليخبرك بما ينقص.</li>
+<li>مسح الباركود بالكاميرا يطلب إذن الكاميرا أول مرة، ويحتاج اتصالاً بالإنترنت مرة واحدة لتحميل أداة المسح.</li>
+</ul>`},
 {t:'🕵️ سجل العمليات (للمالك)',o:1,h:`<p class=m>يسجّل البرنامج تلقائياً من فعل ماذا ومتى، لتعرف ما جرى عندما يعمل عدة مستخدمين. تجده في <b>المزيد ← سجل العمليات</b> وهو للمالك وحده.</p>
 <ul>
 <li><b>ما يُسجَّل:</b> الفواتير وإلغاؤها، والسندات والقيود (قبض، دفع، تسويات)، وحركات المخزون (جرد، تحويل، تصنيع...)، وإضافة المواد وتعديل أسعارها وحذفها، وإضافة الزبائن والموردين، وإضافة المستخدمين وتعديل صلاحياتهم وإزالتهم، ومطابقات الحسابات، والاسترجاع والتصفير.</li>
@@ -1819,6 +1823,19 @@ const GUIDE=[
 </ul>`},
 {t:'🔎 البحث العام',o:0,h:`<ul>
 <li>زر البحث أعلى الشاشة يبحث في المواد والزبائن والموردين والشاشات، وينقلك للنتيجة مباشرة.</li>
+</ul>`},
+{t:'🖨️ الطباعة وأنواع الطابعات',o:0,h:`<ul>
+<li>من <b>بيانات الشركة ← نوع الورق للطباعة</b> اختر A4 للطابعة العادية، أو حراري 80 أو 58 ملم للطابعة الحرارية. الاختيار يُحفظ على هذا الجهاز.</li>
+<li>الإيصالات (فواتير البيع والشراء والسندات) تُطبع بعرض الورق المختار، أما الكشوف والتقارير فتبقى على A4.</li>
+<li>الطابعة المثبّتة على الكمبيوتر: اطبع من زر الطباعة واختر الطابعة في نافذة الطباعة، وتأكد من حجم الورق.</li>
+<li>الطابعة البلوتوث أو غيرها: من الفاتورة اضغط <b>طباعة الإيصال (أي طابعة)</b>، فيُرسل البرنامج صورة الإيصال، وتختار تطبيق الطباعة المناسب لطابعتك (مثل RawBT أو تطبيق الشركة المصنعة) ثم تطبع منه.</li>
+<li>الصورة تحافظ على العربية في كل أنواع الطابعات، لأنها تُرسم على الجهاز نفسه.</li>
+</ul>`},
+{t:'✏️ تعديل الفاتورة',o:0,h:`<ul>
+<li>لتعديل فاتورة بيع أو شراء افتحها من سجل الفواتير ثم اختر تعديل.</li>
+<li>البرنامج لا يكتب فوق الفاتورة القديمة، بل يلغيها بقيد عكسي ثم يرحّل الفاتورة الجديدة بنفس الرقم. هذا يحافظ على صحة الدفاتر والتدقيق.</li>
+<li>لذلك تظهر في السجل فاتورة واحدة فعّالة افتراضياً، والملغاة تظهر عند اختيار «ملغاة» من فلتر الحالة.</li>
+<li>لا يمكن تعديل فاتورة لها مرتجعات، ولا فاتورة في فترة مقفلة.</li>
 </ul>`}
 ];
 
@@ -2982,7 +2999,7 @@ async function repPdf(title,sub,cols,rows,tot,name){
 }
 
 /* ====== أعمار الديون ====== */
-async function agingV(){S.ag=S.ag||{side:'rc',cur:'SYP'};$('#v').innerHTML=`<div class=card>${skl(4)}</div>`;await agLoad()}
+async function agingV(){S.agShow=100;S.ag=S.ag||{side:'rc',cur:'SYP'};$('#v').innerHTML=`<div class=card>${skl(4)}</div>`;await agLoad()}
 async function agLoad(){
   const {data,error}=await db.rpc('debt_aging',{p_shop:S.shop.id,p_side:S.ag.side});
   if(error){debtV();return toast(rxMiss(error.message)?'شغّل ملف SQL الجديد (أعمار الديون) أولاً':error.message)}
@@ -3005,7 +3022,7 @@ function agShow(){
   <div class=m style="margin-top:8px">عرض المبالغ بعملة</div><select onchange="S.ag.cur=this.value;agShow()">${curOptions(a.cur)}</select>
   <div class=row style="margin-top:8px"><button class=b onclick="agPrint()">طباعة</button><button class="b s" onclick="agPdf()">ملف PDF</button></div>
   <div class=m style="margin-top:6px">العمر من تاريخ كل فاتورة غير مسددة، والتسديدات تُخصم من الأقدم أولاً. اضغط على الاسم للتفاصيل.</div></div>
-  <div class=card style="overflow-x:auto">${D.E.length?`<div class=m style="margin-bottom:6px">${agSub(D)}</div><table style="width:100%;border-collapse:collapse">${tbH(agCols,TH)}${D.E.map(e=>`<tr onclick="partnerV('${e.id}')" style="cursor:pointer"><td ${TD}>${esc(e.n)}<td ${TD}><b>${fmt(e.t)}</b><td ${TD}>${fmt(e.a)}<td ${TD}>${fmt(e.b)}<td ${TD}>${fmt(e.c)}<td ${TD} class="${e.d>0?'neg':''}">${fmt(e.d)}</tr>`).join('')}${tbR(['<b>المجموع</b>','<b>'+fmt(T.t)+'</b>','<b>'+fmt(T.a)+'</b>','<b>'+fmt(T.b)+'</b>','<b>'+fmt(T.c)+'</b>','<b>'+fmt(T.d)+'</b>'],TD)}</table>
+  <div class=card style="overflow-x:auto">${D.E.length?`<div class=m style="margin-bottom:6px">${agSub(D)}</div><table style="width:100%;border-collapse:collapse">${tbH(agCols,TH)}${D.E.slice(0,S.agShow||100).map(e=>`<tr onclick="partnerV('${e.id}')" style="cursor:pointer"><td ${TD}>${esc(e.n)}<td ${TD}><b>${fmt(e.t)}</b><td ${TD}>${fmt(e.a)}<td ${TD}>${fmt(e.b)}<td ${TD}>${fmt(e.c)}<td ${TD} class="${e.d>0?'neg':''}">${fmt(e.d)}</tr>`).join('')}${D.E.length<=(S.agShow||100)?tbR(['<b>المجموع</b>','<b>'+fmt(T.t)+'</b>','<b>'+fmt(T.a)+'</b>','<b>'+fmt(T.b)+'</b>','<b>'+fmt(T.c)+'</b>','<b>'+fmt(T.d)+'</b>'],TD):''}</table>${D.E.length>(S.agShow||100)?`<div class=m style="margin-top:6px">المجموع الكامل (${D.E.length} زبوناً): ${fmt(T.t)} · أكثر من 90 يوماً: ${fmt(T.d)}</div><button class="b s" style="width:100%;margin-top:8px" onclick="agMore()">عرض المزيد (${D.E.length-(S.agShow||100)} متبقياً)</button>`:''}
   <div class=m style="margin-top:8px">منها أكثر من 90 يوماً: <b class=neg>${fmt(T.d)} ${esc(curSym(a.cur))}</b> (${pctS(T.d,T.t)})</div>`:'<div class=empty>لا توجد ديون</div>'}</div>
   <button class="b s" style="width:100%" onclick="debtV()">رجوع</button>`
 }
@@ -4208,6 +4225,34 @@ function receiptCanvas(x,paper){
     y+=lh;
   });
   return cv;
+}
+
+/* ====== تقسيم تقرير أعمار الديون إلى صفحات ====== */
+function agMore(){S.agShow=(S.agShow||100)+100;agShow()}
+
+/* ====== حسم على رصيد الزبون أو المورد (بدون دفع) ====== */
+async function discountP(...args){return runMutationOnce('discountP',()=>_once_discountP(...args))}
+async function _once_discountP(id,side){
+  const b=(S.balc||{})[id]||{r:0,pa:0};
+  const maxSyp=side=='customer'?(+b.r||0):(+b.pa||0);
+  if(!(maxSyp>0))return toast(side=='customer'?'لا يوجد دين على هذا الزبون':'لا يوجد دين لهذا المورد');
+  const f=await dlg({title:side=='customer'?'حسم للزبون':'حسم من المورد',icon:'wallet',yes:'متابعة',
+    fields:[{k:'a',label:'المبلغ',val:'',num:true},
+            {k:'c',label:'العملة',val:'SYP',opts:[['SYP','ليرة سورية (SYP)'],['USD','دولار أمريكي (USD)']]}],
+    check:v=>{
+      const a=+toEn(v.a||'');
+      if(!(a>0))return 'أدخل مبلغاً أكبر من صفر';
+      const rt=v.c=='USD'?(+S.shop.usd_rate||0):1;
+      const base=Math.round(a*rt*100)/100;
+      if(base>maxSyp)return 'الحسم بالليرة ('+fmt(base)+') أكبر من الرصيد القائم ('+fmt(maxSyp)+' ل.س)';
+      return '';
+    }});
+  if(!f)return;
+  const a=+toEn(f.a),cur=f.c,rt=cur=='USD'?(+S.shop.usd_rate||0):1;
+  const base=Math.round(a*rt*100)/100;
+  if(!await ok('تأكيد الحسم',{msg:'سيُخفَّض الرصيد بمقدار '+fmt(base)+' ل.س'+(cur=='USD'?' (= '+fmt(a)+' $ بسعر '+fmt(rt)+')':'')+' ويُسجَّل '+(side=='customer'?'مصروف حسم ممنوح':'إيراد حسم مكتسب')+'. الحسم لا يدخل الصندوق. هل تريد المتابعة؟',icon:'alert',yes:'تأكيد الحسم'}))return;
+  const r=await call('post_partner_discount',{p_shop:S.shop.id,p_client:uid(),p_partner:id,p_side:side,p_amount:a,p_currency:cur,p_rate:rt});
+  if(r!==undefined){toast('تم تسجيل الحسم ✓');partnerV(id)}
 }
 async function addPart(...args){return runMutationOnce('addPart',()=>_once_addPart(...args))}
 async function _once_addPart(){
