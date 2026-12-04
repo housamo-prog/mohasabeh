@@ -1887,7 +1887,7 @@ async function _once_rmMember(u){
 }
 
 /* ---- سجل الفواتير ---- */
-const HF0=()=>({kind:'all',from:'',to:'',q:'',st:'all',n:40});
+const HF0=()=>({kind:'all',from:'',to:'',q:'',st:'open',n:40});
 async function histV(){S.hf=HF0();return histLoad()}
 async function histLoad(){
   const f=S.hf||(S.hf=HF0()),L=f.n;
@@ -3256,20 +3256,42 @@ async function expBalances(){
 async function impProducts(input){
   const f=input.files&&input.files[0];if(!f)return;
   const msg=document.getElementById('impmsg');
+  if(f.size>2*1024*1024){msg.textContent='الملف كبير جداً (الحد 2 ميغابايت)';return}
   const rows=csvParse(await f.text()).slice(1);
-  const have=new Set((S.prods||[]).map(p=>String(p.barcode||'')).filter(Boolean));
-  const list=[];let skipped=0;
-  rows.forEach(r=>{
-    const name=(r[0]||'').trim(), bc=(r[1]||'').trim();
-    if(!name||(bc&&have.has(bc))){skipped++;return}
-    if(bc)have.add(bc);
-    list.push({shop_id:S.shop.id,name,barcode:bc||null,unit:(r[2]||'').trim()||'قطعة',buy_price:+r[3]||0,sale_price:+r[4]||0,min_stock:+r[5]||0,sale_currency:'SYP'});
+  if(rows.length>2000){msg.textContent='الملف فيه أكثر من 2000 سطر، قسّمه إلى ملفات أصغر';return}
+  const normName=x=>String(x||'').trim().replace(/\s+/g,' ').toLowerCase();
+  const haveBc=new Set((S.prods||[]).map(p=>String(p.barcode||'').trim()).filter(Boolean));
+  const haveName=new Set((S.prods||[]).map(p=>normName(p.name)));
+  const list=[],bad=[];
+  const num=(v,label,ln)=>{
+    const t=String(v??'').trim();if(t==='')return {v:0};
+    const n=+toEn(t);
+    if(!Number.isFinite(n))return {err:'قيمة '+label+' ليست رقماً ('+t+')'};
+    if(n<0)return {err:label+' لا يمكن أن يكون سالباً'};
+    return {v:n};
+  };
+  rows.forEach((r,idx)=>{
+    const ln=idx+2;
+    if(r.every(c=>String(c||'').trim()===''))return;
+    const name=String(r[0]||'').trim().replace(/\s+/g,' '),bc=String(r[1]||'').trim();
+    if(!name){bad.push('سطر '+ln+': الاسم فارغ');return}
+    if(name.length>200){bad.push('سطر '+ln+': الاسم أطول من 200 حرف');return}
+    if(haveName.has(normName(name))){bad.push('سطر '+ln+': المادة «'+name+'» موجودة مسبقاً');return}
+    if(bc&&haveBc.has(bc)){bad.push('سطر '+ln+': الباركود '+bc+' موجود مسبقاً');return}
+    const b=num(r[3],'سعر الشراء'),sp=num(r[4],'سعر البيع'),ms=num(r[5],'حد التنبيه');
+    const e=[b,sp,ms].find(x=>x.err);
+    if(e){bad.push('سطر '+ln+': '+e.err);return}
+    haveName.add(normName(name));if(bc)haveBc.add(bc);
+    list.push({shop_id:S.shop.id,name,barcode:bc||null,unit:String(r[2]||'').trim()||'قطعة',buy_price:b.v,sale_price:sp.v,min_stock:ms.v,sale_currency:'SYP'});
   });
-  if(!list.length){msg.textContent='لا توجد مواد صالحة للاستيراد (تجاهل '+skipped+')';return}
+  if(!list.length){msg.textContent='لا توجد مواد صالحة للاستيراد'+(bad.length?' — '+bad.slice(0,5).join(' | '):'');return}
+  const shown=bad.slice(0,12).join('\n')+(bad.length>12?'\n... و'+(bad.length-12)+' أخطاء أخرى':'');
+  const go=await ok('استيراد '+list.length+' مادة',{msg:'سيتم استيراد '+list.length+' مادة'+(bad.length?'، وتُتجاهل '+bad.length+' سطر:\n'+shown:'، بدون أخطاء.')+'\n\nهل تريد المتابعة؟',icon:'alert',yes:'استيراد'});
+  if(!go){msg.textContent='تم الإلغاء';return}
   const {error}=await db.from('products').insert(list);
-  if(error){msg.textContent='تعذّر الاستيراد: '+error.message;return}
+  if(error){msg.textContent='تعذّر الاستيراد (لم يُحفظ شيء): '+error.message;return}
   await refresh();
-  msg.textContent='تم استيراد '+list.length+' مادة'+(skipped?'، وتجاهل '+skipped:'');
+  msg.textContent='تم استيراد '+list.length+' مادة'+(bad.length?'، وتجاهل '+bad.length+' سطر':'');
   toast('تم استيراد المواد ✓');
 }
 function gSearch(){
@@ -3923,7 +3945,7 @@ async function chequesV(){
     <button class=b style="width:100%;margin-top:8px" onclick="chequeAdd()">حفظ الشيك</button></div>`;
   const row=c=>{
     const st=c.status==='pending'?(c.due_date<t?'<span class=neg>متأخر</span>':c.due_date<=lim?'<span style="color:#b45309">يستحق قريباً</span>':'معلّق'):c.status==='cashed'?'مصروف '+(c.cashed_at||''):'مرتجع';
-    const btns=c.status==='pending'?`<div class=row style="margin-top:6px"><button class=b onclick="chequeCash('${c.id}')">صرف</button><button class="b s" onclick="chequeReturn('${c.id}')">إرجاع</button></div>`:'';
+    const btns=c.status==='pending'?`<div class=row style="margin-top:6px"><input type=date id="cd${c.id}" value="${today()}" max="${today()}" dir=ltr style="flex:1"><button class=b onclick="chequeCash('${c.id}')">صرف</button><button class="b s" onclick="chequeReturn('${c.id}')">إرجاع</button></div>`:'';
     return `<div class=it><span><b>${c.direction==='in'?'وارد':'صادر'}</b> · ${esc(c.partner_name)}<br><span class=m>استحقاق ${c.due_date}${c.number?' · #'+esc(c.number):''}${c.bank?' · '+esc(c.bank):''}</span><br>${st}</span><span style="text-align:end"><b>${fmt(c.amount)} ${esc(c.currency)}</b>${btns}</span></div>`;
   };
   $('#v').innerHTML=`${banner}${form}<div class=card><b>الشيكات (${L.length})</b>${L.map(row).join('')||'<div class=m>لا توجد شيكات بعد</div>'}</div>`;
@@ -3938,8 +3960,10 @@ async function chequeAdd(){
   toast('تم حفظ الشيك ✓');chequesV();
 }
 async function chequeCash(id){
-  if(!await ok('صرف الشيك',{msg:'سيُرحَّل الشيك كسند قبض أو دفع بتاريخ اليوم وتتغير الأرصدة والصندوق. هل تريد المتابعة؟',icon:'wallet',yes:'صرف'}))return;
-  const r=await db.rpc('cash_cheque',{p_shop:S.shop.id,p_id:id,p_client:uid(),p_date:today()});
+  const d=(($('#cd'+id))||{}).value||today();
+  if(d>today())return toast('لا يمكن أن يكون تاريخ الصرف في المستقبل');
+  if(!await ok('صرف الشيك',{msg:'سيُرحَّل الشيك كسند قبض أو دفع بتاريخ '+d+' وتتغير الأرصدة والصندوق. هل تريد المتابعة؟',icon:'wallet',yes:'صرف'}))return;
+  const r=await db.rpc('cash_cheque',{p_shop:S.shop.id,p_id:id,p_client:uid(),p_date:d});
   if(r.error)return toast(r.error.message);
   toast('تم صرف الشيك ✓');chequesV();
 }
