@@ -3034,6 +3034,7 @@ function agPdf(){const D=agData();if(!D.E.length)return toast('لا توجد د�
 function lowV(){S.lw=S.lw||{tab:'low',days:60};lwShow()}
 const lwNeed=p=>{const m=+p.min_stock||0,st=+p.stock_qty||0;return m>0?Math.max(0,rd2(m-st)):0};
 function lwShow(){
+  S.lwShow=100;
   const w=S.lw;
   $('#v').innerHTML=`<div class=card><b>تنبيهات المخزون</b>
   <div class=chips style="margin-top:6px">${[['low','نواقص المخزون'],['slow','أصناف راكدة']].map(([k,l])=>`<button class="fc${w.tab==k?' on':''}" onclick="S.lw.tab='${k}';lwShow()">${l}</button>`).join('')}</div>
@@ -3057,7 +3058,7 @@ async function lwLoad(){
       rows:D.map(x=>[esc(x.name),fmt(x.stock_qty)+' '+esc(x.unit||''),x.last_sale?x.last_sale+' (منذ '+x.days_since+' يوماً)':'لم يُبَع',fmt(x.value_base)]),tot:D.length?['المجموع ('+D.length+')','','',fmt(tv)]:null,text:''};
   }
   const B=S.lwB;
-  $('#lwb').innerHTML=B.rows.length?tblHtml(B.cols,B.rows,B.tot,TH,TD):'<div class=empty>'+(w.tab=='low'?'لا توجد نواقص':'لا توجد أصناف راكدة')+'</div>'
+  const N_=(S.lwShow||100);const part=B.rows.slice(0,N_);$('#lwb').innerHTML=B.rows.length?(tblHtml(B.cols,part,B.rows.length<=N_?B.tot:null,TH,TD)+(B.rows.length>N_?`<div class=m style="margin-top:6px">عدد الصفوف الكاملة: ${B.rows.length}${B.tot?'، المجموع: '+B.tot.slice(1).filter(x=>x!=='').join(' · '):''}</div><button class="b s" style="width:100%;margin-top:8px" onclick="lwMore()">عرض المزيد (${B.rows.length-N_} متبقياً)</button>`:'')):'<div class=empty>'+(w.tab=='low'?'لا توجد نواقص':'لا توجد أصناف راكدة')+'</div>'
 }
 function lwPrint(){const B=S.lwB;if(!B||!B.rows.length)return toast('لا توجد بيانات للطباعة');repPrint(B.title,B.sub,tblHtml(B.cols,B.rows,B.tot,THP,TDP))}
 function lwShare(){const B=S.lwB;if(!B||!B.rows.length)return toast('لا توجد نواقص');window.open('https://wa.me/?text='+encodeURIComponent(B.text),'_blank')}
@@ -3949,7 +3950,7 @@ async function chequesV(){
   $('#v').innerHTML=`<div class=card>${skl(3)}</div>`;
   const {data,error}=await db.rpc('cheques_list',{p_shop:S.shop.id});
   if(error){$('#v').innerHTML='';return toast(/function|schema cache|does not exist/i.test(error.message||'')?'شغّل ملف SQL الشيكات أولاً':error.message)}
-  const L=data||[],t=today(),lim=ld(new Date(Date.now()+7*864e5));
+  const L=data||[],t=today(),lim=ld(new Date(Date.now()+7*864e5));S.chqL=L;
   const pend=L.filter(c=>c.status==='pending');
   const late=pend.filter(c=>c.due_date<t),soon=pend.filter(c=>c.due_date>=t&&c.due_date<=lim);
   const banner=(late.length||soon.length)?`<div class=card style="border:1px solid #f59e0b"><b>تنبيه الشيكات</b><div class=m style="margin-top:6px">${late.length?`<span class=neg>${late.length} شيك متأخر عن موعد الاستحقاق</span><br>`:''}${soon.length?`${soon.length} شيك يستحق خلال 7 أيام`:''}</div></div>`:'';
@@ -3964,7 +3965,7 @@ async function chequesV(){
     <button class=b style="width:100%;margin-top:8px" onclick="chequeAdd()">حفظ الشيك</button></div>`;
   const row=c=>{
     const st=c.status==='pending'?(c.due_date<t?'<span class=neg>متأخر</span>':c.due_date<=lim?'<span style="color:#b45309">يستحق قريباً</span>':'معلّق'):c.status==='cashed'?'مصروف '+(c.cashed_at||''):'مرتجع';
-    const btns=c.status==='pending'?`<div class=row style="margin-top:6px"><input type=date id="cd${c.id}" value="${today()}" max="${today()}" dir=ltr style="flex:1"><button class=b onclick="chequeCash('${c.id}')">صرف</button><button class="b s" onclick="chequeReturn('${c.id}')">إرجاع</button></div>`:'';
+    const btns=c.status==='pending'?`<div class=row style="margin-top:6px"><input type=date id="cd${c.id}" value="${today()}" max="${today()}" dir=ltr style="flex:1"><button class=b onclick="chequeCash('${c.id}')">صرف</button><button class="b s" onclick="chequeReturn('${c.id}')">إرجاع</button>${c.partner_phone?`<button class="b wa" onclick="chequeRemind('${c.id}')">تذكير واتساب</button>`:''}</div>`:'';
     return `<div class=it><span><b>${c.direction==='in'?'وارد':'صادر'}</b> · ${esc(c.partner_name)}<br><span class=m>استحقاق ${c.due_date}${c.number?' · #'+esc(c.number):''}${c.bank?' · '+esc(c.bank):''}</span><br>${st}</span><span style="text-align:end"><b>${fmt(c.amount)} ${esc(c.currency)}</b>${btns}</span></div>`;
   };
   $('#v').innerHTML=`${banner}${form}<div class=card><b>الشيكات (${L.length})</b>${L.map(row).join('')||'<div class=m>لا توجد شيكات بعد</div>'}</div>`;
@@ -4253,6 +4254,21 @@ async function _once_discountP(id,side){
   if(!await ok('تأكيد الحسم',{msg:'سيُخفَّض الرصيد بمقدار '+fmt(base)+' ل.س'+(cur=='USD'?' (= '+fmt(a)+' $ بسعر '+fmt(rt)+')':'')+' ويُسجَّل '+(side=='customer'?'مصروف حسم ممنوح':'إيراد حسم مكتسب')+'. الحسم لا يدخل الصندوق. هل تريد المتابعة؟',icon:'alert',yes:'تأكيد الحسم'}))return;
   const r=await call('post_partner_discount',{p_shop:S.shop.id,p_client:uid(),p_partner:id,p_side:side,p_amount:a,p_currency:cur,p_rate:rt});
   if(r!==undefined){toast('تم تسجيل الحسم ✓');partnerV(id)}
+}
+
+/* ====== تقسيم تقارير المخزون إلى صفحات ====== */
+function lwMore(){S.lwShow=(S.lwShow||100)+100;lwLoad()}
+
+/* ====== تذكير الشيك عبر واتساب ====== */
+function chequeRemind(id){
+  const c=(S.chqL||[]).find(x=>x.id===id);
+  if(!c)return toast('الشيك غير موجود');
+  if(!c.partner_phone)return toast('لا يوجد رقم هاتف لهذا الطرف');
+  const pre=window.open('','_blank');
+  const intro=c.direction==='in'?'نذكّركم بموعد استحقاق الشيك المسجّل لدينا':'نودّ إعلامكم بموعد استحقاق شيك لصالحكم';
+  const msg='مرحباً '+c.partner_name+'،\n'+intro+(c.number?' رقم '+c.number:'')+'\nالمبلغ: '+fmt(c.amount)+' '+c.currency+'\nتاريخ الاستحقاق: '+c.due_date+(S.shop.name?'\n'+S.shop.name:'');
+  const url='https://wa.me/'+waNum(c.partner_phone)+'?text='+encodeURIComponent(msg);
+  if(pre)pre.location.href=url;else location.href=url;
 }
 async function addPart(...args){return runMutationOnce('addPart',()=>_once_addPart(...args))}
 async function _once_addPart(){
