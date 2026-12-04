@@ -1067,7 +1067,7 @@ async function partnerV(id){
   ${c?`<h3 class="${r>0?'neg':''}">لنا عليه: ${fmt(r)}</h3>`:''}${sp?`<h3 class="${pa>0?'neg':''}">له علينا: ${fmt(pa)}</h3>`:''}${cl}${p.blocked?'<div class="m neg">🚫 الحساب موقوف: لا يمكن البيع الآجل</div>':''}${+p.credit_limit>0?`<div class="m ${r>+p.credit_limit?'neg':''}">سقف الدين: ${fmt(p.credit_limit)} ${BCUR()}${r>+p.credit_limit?' (تجاوز السقف)':''}</div>`:''}
   ${c&&r>0?`<button class="b wa" style="width:100%;margin:8px 0" onclick="remind('${id}')">${ic('wa',18)} تذكير عبر واتساب</button><div class="m rl" data-rl="${id}" style="text-align:center;margin:-4px 0 8px">${rlTxt(id)}</div>`:''}
   <div class=row>${c?`<button class=b onclick="rcvGo('${id}','receipt')">سند قبض</button>`:''}${sp?`<button class=b onclick="rcvGo('${id}','payment')">سند دفع</button>`:''}</div>
-  <div class=row style="margin-top:8px">${sp?`<button class="b s" onclick="supplierPricesV('${id}')">أسعار الشراء</button>`:''}${tabOk('recon')?`<button class="b s" onclick="reconGo('partner','${id}')">مطابقة الحساب</button>`:''}<button class="b s" onclick="openBal('${id}')">رصيد افتتاحي</button>${p.kind=='both'?`<button class="b s" onclick="offsetP('${id}',${Math.max(0,Math.min(r,pa))})">مقاصة</button>${p.kind!='supplier'?`<button class="b s" onclick="discountP('${id}','customer')">حسم للزبون</button>`:''}${p.kind!='customer'?`<button class="b s" onclick="discountP('${id}','supplier')">حسم من المورد</button>`:''}`:''}<button class="b s" onclick="editPartner('${id}')">تعديل</button></div>
+  <div class=row style="margin-top:8px">${sp?`<button class="b s" onclick="supplierPricesV('${id}')">أسعار الشراء</button>`:''}${tabOk('recon')?`<button class="b s" onclick="reconGo('partner','${id}')">مطابقة الحساب</button>`:''}<button class="b s" onclick="openBal('${id}')">رصيد افتتاحي</button>${p.kind=='both'?`<button class="b s" onclick="offsetP('${id}',${Math.max(0,Math.min(r,pa))})">مقاصة</button>${p.kind!='supplier'?`<button class="b s" onclick="discountP('${id}','customer')">حسم للزبون</button>`:''}${p.kind!='customer'?`<button class="b s" onclick="discountP('${id}','supplier')">حسم من المورد</button>`:''}<button class="b s" onclick="discountVoidP('${id}')">إلغاء حسم</button>`:''}<button class="b s" onclick="editPartner('${id}')">تعديل</button></div>
   <button class="b s" style="width:100%;margin-top:8px" onclick="debtV()">رجوع</button></div><div class=card id=stm></div>`;
   stmtCard({partner:id,nat:p.kind!='supplier',title:'كشف حساب '+KL(p.kind)+' '+p.name+(p.kind=='both'?' (الرصيد الصافي: موجب = لنا عليه، سالب = له علينا)':'')})
 }
@@ -4269,6 +4269,22 @@ function chequeRemind(id){
   const msg='مرحباً '+c.partner_name+'،\n'+intro+(c.number?' رقم '+c.number:'')+'\nالمبلغ: '+fmt(c.amount)+' '+c.currency+'\nتاريخ الاستحقاق: '+c.due_date+(S.shop.name?'\n'+S.shop.name:'');
   const url='https://wa.me/'+waNum(c.partner_phone)+'?text='+encodeURIComponent(msg);
   if(pre)pre.location.href=url;else location.href=url;
+}
+
+/* ====== إلغاء حسم (بقيد عكسي) ====== */
+async function discountVoidP(id){
+  const {data,error}=await db.rpc('partner_discounts',{p_shop:S.shop.id,p_partner:id});
+  if(error)return toast(/function|schema cache|does not exist/i.test(error.message||'')?'شغّل ملف SQL إلغاء الحسم أولاً':error.message);
+  const live=(data||[]).filter(x=>!x.voided);
+  if(!live.length)return toast('لا توجد حسومات يمكن إلغاؤها');
+  const f=await dlg({title:'إلغاء حسم',icon:'alert',yes:'متابعة',
+    fields:[{k:'e',label:'اختر الحسم',val:live[0].entry_id,opts:live.map(x=>[x.entry_id,x.entry_date+' · '+x.description+' · '+fmt(x.amount)+' ل.س'])}]});
+  if(!f)return;
+  const sel=live.find(x=>x.entry_id===f.e);
+  if(!sel)return;
+  if(!await ok('تأكيد إلغاء الحسم',{msg:'سيُسجَّل قيد عكسي بمبلغ '+fmt(sel.amount)+' ل.س، ويبقى الحسم الأصلي ظاهراً مشطوباً في السجل. هل تريد المتابعة؟',danger:true,yes:'إلغاء الحسم',no:'رجوع'}))return;
+  const r=await call('void_partner_discount',{p_shop:S.shop.id,p_entry:sel.entry_id});
+  if(r!==undefined){toast('تم إلغاء الحسم ✓');partnerV(id)}
 }
 async function addPart(...args){return runMutationOnce('addPart',()=>_once_addPart(...args))}
 async function _once_addPart(){
