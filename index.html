@@ -304,7 +304,7 @@ main {
   }
 }
 </style>
-</head>
+<style>details.fsec{border:1px solid #dfe6e2;border-radius:10px;margin:8px 0;padding:6px 10px}details.fsec>summary{cursor:pointer;font-weight:700;padding:8px 0;list-style:none}details.fsec>summary::-webkit-details-marker{display:none}details.fsec>summary::after{content:' ▾';color:#6b7d74}details.fsec[open]>summary::after{content:' ▴'}</style></head>
 <body>
 <div id="app"></div>
 <div id="rcpt"></div>
@@ -2007,13 +2007,13 @@ function printObj(x){
 function prodV(){
   const ow=can('products'),cs=can('costs');
   $('#v').innerHTML=`${ow?'<div class=card><button class="b" style="width:100%" onclick="costV()">تعديل كلفة المخزون (زيادة أو نقصان)</button></div>':''}${ow?`<div class=card><b>مادة جديدة</b><input id=pn placeholder="اسم المادة"><div class=row><input id=pb placeholder="الباركود (اختياري)"><button class="b s" style="flex:0;padding:10px 14px" onclick="scanTo('pb')">📷</button></div>
-  <label class=fl>الوحدة الأساسية (المخزون يُحفظ بها)</label><input id=pu value="قطعة" placeholder="قطعة / كيلو / متر">
+  <details class="fsec"><summary>الوحدة والصلاحية</summary><label class=fl>الوحدة الأساسية (المخزون يُحفظ بها)</label><input id=pu value="قطعة" placeholder="قطعة / كيلو / متر">
   <label class=m style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type=checkbox id=pxe style="width:auto;margin:0" onchange="$('#pxd').style.display=this.checked?'':'none'"> هذه المادة تتطلب تاريخ صلاحية</label>
   <div id=pxd style="display:none"><label class=fl>التنبيه قبل انتهاء الصلاحية بـ (يوم)</label><input id=pxn type=number inputmode=numeric value="30"></div>
-  <label class=fl>عملة أسعار المادة</label><select id=pc>${curOptions('SYP')}</select>
+  </details><details class="fsec" open><summary>الأسعار والمخزون</summary><label class=fl>عملة أسعار المادة</label><select id=pc>${curOptions('SYP')}</select>
   <label class=fl>سعر الشراء (بعملة المادة)</label><input id=pbuy type=number inputmode=decimal placeholder="0">
   <div class=row><div><label class=fl>سعر المفرق</label><input id=pp type=number inputmode=decimal placeholder="0"></div><div><label class=fl>سعر نصف الجملة</label><input id=psp type=number inputmode=decimal placeholder="0"></div></div>
-  <div class=row><div><label class=fl>سعر الجملة</label><input id=pwp type=number inputmode=decimal placeholder="0"></div><div><label class=fl>حد التنبيه للمخزون</label><input id=pm type=number inputmode=decimal placeholder="0"></div></div>
+  <div class=row><div><label class=fl>سعر الجملة</label><input id=pwp type=number inputmode=decimal placeholder="0"></div><div><label class=fl>حد التنبيه للمخزون</label><input id=pm type=number inputmode=decimal placeholder="0"></div></div></details>
   <button class=b onclick="addProd()">حفظ المادة</button></div>`:''}
   <div class=card>${S.prods.map(p=>`<div class=it ${ow?`onclick="editP('${p.id}')"`:''}><span>${esc(p.name)}<br><span class="m ${p.stock_qty<=p.min_stock?'neg':''}">المخزون ${fmt(p.stock_qty)} ${esc(p.unit||'')}${cs?' · متوسط التكلفة '+fmt(p.avg_cost):''}</span></span><span style="text-align:end"><b>${fmt(tierPrice(p,'retail'))} ${esc(p.sale_currency||'SYP')}</b><br><span class=m>نصف الجملة ${fmt(tierPrice(p,'semi_wholesale'))} · الجملة ${fmt(tierPrice(p,'wholesale'))}</span></span></div>`).join('')||'<div class=m>لا مواد بعد. المخزون يبدأ بفاتورة شراء.</div>'}
   <div class=m>اضغط على المادة لتعديلها أو حذفها. الأسعار الثلاثة بعملة المادة المحددة.</div></div>`
@@ -2032,13 +2032,13 @@ async function _once_addProd(){
 function editP(id){
   const p=S.prods.find(x=>x.id==id);
   $('#v').innerHTML=`<div class=card><b>تعديل المادة</b><input id=en value="${esc(p.name)}"><div class=row><input id=eb value="${esc(p.barcode||'')}" placeholder="الباركود"><button class="b s" style="flex:0;padding:10px 14px" onclick="scanTo('eb')">📷</button></div>
-  <label class=fl>الوحدة الأساسية (المخزون يُحفظ بها)</label><input id=eun value="${esc(p.unit||'قطعة')}">
+  <details class="fsec"><summary>الوحدة والصلاحية</summary><label class=fl>الوحدة الأساسية (المخزون يُحفظ بها)</label><input id=eun value="${esc(p.unit||'قطعة')}">
   <label class=m style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type=checkbox id=exe style="width:auto;margin:0" ${p.track_expiry?'checked':''} onchange="$('#exd').style.display=this.checked?'':'none'"> هذه المادة تتطلب تاريخ صلاحية</label>
   <div id=exd style="${p.track_expiry?'':'display:none'}"><label class=fl>التنبيه قبل انتهاء الصلاحية بـ (يوم)</label><input id=exn type=number inputmode=numeric value="${alDays(p)}"></div>
-  <label class=fl>عملة أسعار المادة</label><select id=ec>${curOptions(p.sale_currency||'SYP')}</select>
+  </details><details class="fsec" open><summary>الأسعار والمخزون</summary><label class=fl>عملة أسعار المادة</label><select id=ec>${curOptions(p.sale_currency||'SYP')}</select>
   <label class=fl>سعر الشراء (بعملة المادة)</label><input id=ebuy type=number inputmode=decimal value="${+p.buy_price||0}">
   <div class=row><div><label class=fl>سعر المفرق</label><input id=ep type=number inputmode=decimal value="${tierPrice(p,'retail')}"></div><div><label class=fl>سعر نصف الجملة</label><input id=esp type=number inputmode=decimal value="${tierPrice(p,'semi_wholesale')}"></div></div>
-  <div class=row><div><label class=fl>سعر الجملة</label><input id=ewp type=number inputmode=decimal value="${tierPrice(p,'wholesale')}"></div><div><label class=fl>حد التنبيه للمخزون</label><input id=ei type=number inputmode=decimal value="${p.min_stock}" placeholder="حد التنبيه"></div></div>
+  <div class=row><div><label class=fl>سعر الجملة</label><input id=ewp type=number inputmode=decimal value="${tierPrice(p,'wholesale')}"></div><div><label class=fl>حد التنبيه للمخزون</label><input id=ei type=number inputmode=decimal value="${p.min_stock}" placeholder="حد التنبيه"></div></div></details>
   <div class=row><button class=b onclick="saveP('${p.id}')">حفظ</button><button class="b s" onclick="prodV()">رجوع</button></div>
   <button class="b s neg" style="width:100%;margin-top:8px" onclick="delP('${p.id}')">حذف المادة</button></div><div id=uo></div>`;
   uoV(id)
