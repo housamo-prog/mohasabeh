@@ -543,7 +543,7 @@ function toggleTheme(){const t=isDark()?'light':'dark';document.documentElement.
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',themeSync);
 
 /* ---- التنقل ---- */
-const GROUPS=[['',['home']],['العمليات',['sale','buy','hist','rcv','vch','daily','closing','bcast','excel','reps']],['المخزون والإنتاج',['prod','offers','stock','stocktake','expiry','mfg','pmov']],['المالية',['debt','cheques','recon','acc','stmt','rep','curr']],['الإدارة',['memo','team','audit','errs','co','bkp','help']]];
+const GROUPS=[['',['home']],['البيع والسندات',['sale','buy','hist','rcv','vch','reps']],['الديون والشيكات',['debt','cheques','stmt','recon']],['المخزون',['prod','stock','offers','stocktake','expiry','mfg','pmov']],['التقارير والمالية',['rep','acc','curr']],['يومياً',['daily','closing','bcast','excel']],['الإدارة',['team','audit','errs','co','bkp','memo','help']]];
 const PRI=['home','sale','hist','prod','rep','buy','debt','stock','rcv','help'];
 const priTabs=()=>PRI.filter(tabOk).slice(0,4);
 function drawer(on){document.body.classList.toggle('drw',!!on);const m=$('#bn [data-more]');if(m)m.setAttribute('aria-expanded',!!on);if(on)setTimeout(()=>{const b=$('#side .snav button.on')||$('#side .snav button');b&&b.focus()},120)}
