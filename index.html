@@ -544,7 +544,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',themeSync
 
 /* ---- التنقل ---- */
 const GROUPS=[['',['home']],['البيع والسندات',['sale','buy','hist','rcv','vch','reps']],['الديون والشيكات',['debt','cheques','stmt','recon']],['المخزون',['prod','stock','offers','stocktake','expiry','mfg','pmov']],['التقارير والمالية',['rep','acc','curr']],['يومياً',['daily','closing','bcast','excel']],['الإدارة',['team','audit','errs','co','bkp','memo','help']]];
-const PRI=['home','sale','hist','prod','rep','buy','debt','stock','rcv','help'];
+const PRI=['home','sale','hist','debt','prod','rep','buy','stock','rcv','help'];
 const priTabs=()=>PRI.filter(tabOk).slice(0,4);
 function drawer(on){document.body.classList.toggle('drw',!!on);const m=$('#bn [data-more]');if(m)m.setAttribute('aria-expanded',!!on);if(on)setTimeout(()=>{const b=$('#side .snav button.on')||$('#side .snav button');b&&b.focus()},120)}
 function nav(k){drawer(0);go(k);scrollTo({top:0})}
