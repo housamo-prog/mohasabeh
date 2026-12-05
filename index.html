@@ -4315,6 +4315,61 @@ async function errsV(){
     <div class=card>${L.map(x=>`<div class=it><span><b>${esc(x.fn||'')}</b><br><span class=m>${esc(x.message||'')}</span></span><span style="text-align:end" class=m>${fdt(x.created_at)}</span></div>`).join('')||'<div class=empty>لا توجد أخطاء مسجّلة</div>'}</div>
     <button class="b s" style="width:100%" onclick="repV()">رجوع</button>`;
 }
+
+/* ====== مشاركة النسخة الاحتياطية (إلى Google Drive أو البريد مباشرة) ====== */
+async function shareOrSaveBackup(obj,name){
+  const blob=new Blob([JSON.stringify(obj)],{type:'application/json'});
+  const file=new File([blob],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:'نسخة احتياطية'});
+      try{localStorage.bkLastDl=Date.now()}catch(e){};
+      toast('تمت مشاركة النسخة ✓');return}
+    catch(e){if(e&&e.name==='AbortError')return}
+  }
+  saveJson(obj,name);
+  try{localStorage.bkLastDl=Date.now()}catch(e){};
+  toast('تم التنزيل ✓. احفظ الملف في Google Drive أو مكان آمن خارج الجوال');
+}
+
+/* ====== بطاقة «يحتاج انتباهك» في الصفحة الرئيسية ====== */
+async function attentionCard(){
+  if(S.tab!=='home')return;
+  const items=[];
+  const today_=today(),soon=ld(new Date(Date.now()+7*864e5));
+  try{
+    const low=(S.prods||[]).filter(p=>p.active!==false&&+p.min_stock>0&&+p.stock_qty<=+p.min_stock).length;
+    if(low&&(can('stock')||can('reports')||can('products')))items.push({n:low,t:'مادة وصلت حد النفاذ',go:'stock'});
+  }catch(e){}
+  try{
+    if(can('vouchers')){
+      const {data}=await db.rpc('cheques_list',{p_shop:S.shop.id});
+      const pend=(data||[]).filter(c=>c.status==='pending');
+      const due=pend.filter(c=>c.due_date<=soon).length;
+      if(due)items.push({n:due,t:'شيك مستحق أو قريب الاستحقاق',go:'cheques'});
+    }
+  }catch(e){}
+  try{
+    if(can('reports')||can('vouchers')){
+      const {data}=await db.from('partner_balances').select('receivable').gt('receivable',0);
+      if(data&&data.length)items.push({n:data.length,t:'زبون عليه دين',go:'debt'});
+    }
+  }catch(e){}
+  try{
+    if(S.role==='owner'){
+      const {data}=await db.rpc('list_app_errors',{p_shop:S.shop.id,p_limit:200});
+      const day=(data||[]).filter(e=>Date.now()-new Date(e.created_at).getTime()<864e5).length;
+      if(day)items.push({n:day,t:'خطأ جديد خلال 24 ساعة',go:'errs'});
+    }
+  }catch(e){}
+  if(S.tab!=='home')return;
+  const old=document.getElementById('attn');if(old)old.remove();
+  if(!items.length)return;
+  const host=document.getElementById('v');if(!host)return;
+  host.insertAdjacentHTML('afterbegin',
+    '<div id="attn" class="card" style="border:1px solid #f59e0b"><b>يحتاج انتباهك</b>'+
+    items.map(x=>'<div class="it cl" onclick="nav(\''+x.go+'\')" style="cursor:pointer"><span>'+x.t+'</span><b>'+x.n+'</b></div>').join('')+
+    '</div>');
+}
 async function addPart(...args){return runMutationOnce('addPart',()=>_once_addPart(...args))}
 async function _once_addPart(){
   const n=$('#an').value.trim();if(!n)return toast('الاسم مطلوب');
@@ -4402,7 +4457,7 @@ async function _once_bkNow(){const r=await call('create_backup',{p_shop:S.shop.i
 async function bkDl(id){
   const {data,error}=await db.rpc('get_backup',{p_shop:S.shop.id,p_backup:id}).abortSignal(bsig());
   if(error)return toast(error.message);
-  saveJson(data,'wesam-backup-'+String(data.taken_at||'').slice(0,10)+'.json');toast('تم التنزيل ✓')
+  await shareOrSaveBackup(data,'wesam-backup-'+String(data.taken_at||'').slice(0,10)+'.json');toast('تم التنزيل ✓');try{localStorage.bkLastDl=Date.now()}catch(e){}
 }
 async function bkAsk(label){
   if(!navigator.onLine){toast('الاسترجاع يحتاج اتصالاً بالإنترنت');return false}
@@ -4949,6 +5004,27 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 
 <script>
 (function(){ ICO.errs=ICO.hist; })();
+</script>
+
+<script>
+(function(){
+  const __bkCardOrig=bkCard;
+  bkCard=async function(){
+    await __bkCardOrig.apply(this,arguments);
+    const el=document.getElementById('bkc');if(!el)return;
+    let last=0;try{last=+localStorage.bkLastDl||0}catch(e){}
+    const days=last?Math.floor((Date.now()-last)/864e5):null;
+    const warn=days===null||days>30;
+    el.insertAdjacentHTML('afterbegin','<div class="card" style="border:1px solid '+(warn?'#dc2626':'#16a34a')+'"><b>نسخة خارج البرنامج</b><div class="m">'+(days===null?'لم تنزّل نسخة من هذا الجهاز بعد':'آخر تنزيل قبل '+days+' يوماً')+'. '+(warn?'ننصح بتنزيل نسخة الآن وحفظها خارج الجوال والكمبيوتر.':'استمر بالتنزيل الدوري.')+'</div></div>');
+  };
+})();
+</script>
+
+<script>
+(function(){
+  const __homeOrig=homeV;
+  homeV=function(){const r=__homeOrig.apply(this,arguments);Promise.resolve().then(()=>attentionCard());return r};
+})();
 </script>
 </body>
 </html>
