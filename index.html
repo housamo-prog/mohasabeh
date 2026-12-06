@@ -1480,6 +1480,9 @@ function rcpAdd(){
 }
 async function rcpSave(...args){return runMutationOnce('rcpSave',()=>_once_rcpSave(...args))}
 async function _once_rcpSave(){
+  /* تطبيق الكمية الظاهرة في الحقل إن لم يُضغط «+ مكوّن» */
+  {const pq=qBase($('#rcq')),pid=($('#rcs')||{}).value,prod=($('#rp')||{}).value;
+   if(pq>0&&pid&&pid!=prod){const e=S.rc.find(x=>x.id==pid);if(e)e.qty=pq;else S.rc.push({id:pid,qty:pq});rcpDraw()}}
   if(!S.rc||!S.rc.length)return toast('أضف مكوّناً واحداً على الأقل قبل حفظ الوصفة');
   const r=await call('set_bom',{p_shop:S.shop.id,p_product:$('#rp').value,p_items:S.rc.map(x=>({component_id:x.id,qty:x.qty}))});
   if(r!==undefined){await refresh();toast('تم حفظ الوصفة ✓');mfgV()}
@@ -4594,6 +4597,29 @@ function pfCards(B,f){
   const tot=B.tot?'<div class="it" style="margin-top:8px"><span><b>'+B.tot[0]+'</b></span><b>'+(pi>0?B.tot[pi]:'')+'</b></div>':'';
   return '<div class="card"><b>'+B.title+'</b><div class="m" style="margin-top:6px">'+B.sub+'</div>'+items+more+tot+'</div>';
 }
+
+/* ====== مناسبة عيد التحرير: تهنئة باسمها خلال أيامها فقط ====== */
+const OCC={name:'عيد التحرير',from:'2026-12-06',to:'2026-12-09',date:'8 كانون الأول'};
+function occasionOn(){
+  const t=ld(new Date());
+  if(t<OCC.from||t>OCC.to)return false;
+  try{return localStorage.occHide!=='1'}catch(e){return true}
+}
+async function occasionCard(){
+  if(S.tab!=='home')return;
+  const old=document.getElementById('occ');if(old)old.remove();
+  if(!occasionOn())return;
+  const host=document.getElementById('v');if(!host)return;
+  host.insertAdjacentHTML('afterbegin',
+    '<div id="occ" class="card" style="border:1px solid #d97706;background:#fffbeb;color:#78350f">'+
+    '<b>كل عام وأنتم بخير بمناسبة '+OCC.name+' المجيد</b>'+
+    '<div class="m" style="margin-top:6px;color:#78350f">ذكرى '+OCC.date+'. نتمنى لكم يوماً سعيداً ومحلاً يزدهر.</div>'+
+    '<button class="b s" style="margin-top:8px" onclick="occasionHide()">إخفاء</button></div>');
+}
+function occasionHide(){
+  try{localStorage.occHide='1'}catch(e){}
+  const el=document.getElementById('occ');if(el)el.remove();
+}
 async function addPart(...args){return runMutationOnce('addPart',()=>_once_addPart(...args))}
 async function _once_addPart(){
   const n=$('#an').value.trim();if(!n)return toast('الاسم مطلوب');
@@ -4857,7 +4883,7 @@ function tafqeet(v,code){
 const invKind=x=>+x.paid>=+x.total-0.0001?'نقدية':'آجلة';
 const invTitle=x=>'فاتورة '+invKind(x);
 const coHdr=()=>`${S.shop.brand_color?`<div style="height:4px;background:${S.shop.brand_color};margin-bottom:6px"></div>`:''}${S.shop.logo_data?`<img src="${S.shop.logo_data}" alt="" style="display:block;margin:0 auto 4px;max-height:60px;max-width:70%">`:''}<h3 style="text-align:center;margin:0${S.shop.brand_color?';color:'+S.shop.brand_color:''}">${esc(S.shop.name)}</h3>${S.shop.address?`<div style="text-align:center;font-size:11px">${esc(S.shop.address)}</div>`:''}${S.shop.phones?`<div style="text-align:center;font-size:11px" dir=ltr>${esc(S.shop.phones)}</div>`:''}`;
-const coFtr=()=>S.shop.invoice_note?`<hr><div style="text-align:center">${esc(S.shop.invoice_note)}</div>`:'';
+const coFtr=()=>{const occ=occasionOn()?`<div style="text-align:center;margin-top:4px">كل عام وأنتم بخير بمناسبة عيد التحرير المجيد</div>`:'';return (S.shop.invoice_note||occ)?`<hr>${S.shop.invoice_note?`<div style="text-align:center">${esc(S.shop.invoice_note)}</div>`:''}${occ}`:''};
 function coV(){
   const s=S.shop;S._wi=undefined;
   $('#v').innerHTML=`${S.role==='owner'?`<div class=card><b>سجل الأخطاء</b><div class=m>إظهار السجل في قائمة الإدارة. يُحفظ على هذا الجهاز، وإخفاؤه لا يحذف الأخطاء المسجّلة.</div><label class=row style="align-items:center;gap:8px;margin-top:8px"><input type=checkbox id=errvis ${localStorage.showErrs==='1'?'checked':''} onchange="setErrVis(this.checked)" style="width:auto"> إظهار سجل الأخطاء</label></div>`:''}${S.role==='owner'?`<div class=card><b>هوية المحل في الفواتير</b><div class=m>شعار ولون يظهران أعلى الفواتير والوصولات والتقارير المطبوعة. الشعار يُصغَّر تلقائياً، وأفضل ما يكون بخلفية شفافة (PNG).</div><div class=row style="margin-top:8px;align-items:center"><input type=color id=bcol value="${esc(S.shop.brand_color||'#0f7b4f')}" style="width:60px;height:40px;padding:0"><input type=file id=blogo accept="image/png,image/jpeg" style="flex:1"></div>${S.shop.logo_data?`<div style="margin-top:8px;text-align:center"><img src="${S.shop.logo_data}" alt="" style="max-height:60px"></div>`:''}<div class=row style="margin-top:8px"><button class=b onclick="brandSave()">حفظ الهوية</button>${S.shop.logo_data||S.shop.brand_color?'<button class="b s" onclick="brandSave(true)">إزالة الهوية</button>':''}</div></div>`:''}${S.role==='owner'?`<div class=card><b>اسم العملة الأساسية</b><div class=m>يظهر في الفواتير والكشوف والتقارير. الرمز الداخلي للعملة لا يتغير.</div><div class=m style="margin-top:8px">الاسم الحالي: <b>${esc(BCUR())}</b></div><input id=bnl maxlength="12" value="${esc(S.shop.base_label||'ل.س')}" placeholder="مثل ل.س أو درهم" style="margin-top:6px"><div class=m style="margin-top:6px">صيغ التفقيط (اختياري): مفرد|مثنى|جمع</div><input id=bnf maxlength="60" dir=rtl value="${esc(S.shop.base_forms||'')}" placeholder="درهم|درهمان|دراهم"><div class=row style="margin-top:8px"><button class=b onclick="baseNameSave()">حفظ اسم العملة</button></div></div>`:''}${S.role==='owner'?`<div class=card><b>إقفال الفترة</b><div class=m>لا يمكن تسجيل أو تعديل أي حركة بتاريخ يساوي تاريخ الإقفال أو يسبقه. اتركه فارغاً لإلغاء الإقفال.</div><div class=m style="margin-top:8px">الفترة مقفلة حتى: <b>${esc(S.shop.period_lock||'لا يوجد')}</b></div><input type=date id=plk dir=ltr value="${esc(S.shop.period_lock||'')}" style="margin-top:6px"><div class=row style="margin-top:8px"><button class=b onclick="periodLockSave()">حفظ الإقفال</button></div></div>`:''}<div class=card><b>نوع الورق للطباعة</b><div class=m>يُحفظ على هذا الجهاز. الإيصالات تُطبع بالعرض المختار، والكشوف والتقارير تبقى على A4.</div><select id=papsel onchange="setPaper(this.value)" style="margin-top:6px"><option value=a4 ${localStorage.paper!=='80'&&localStorage.paper!=='58'?'selected':''}>A4 (طابعة عادية)</option><option value=80 ${localStorage.paper==='80'?'selected':''}>حراري 80 ملم</option><option value=58 ${localStorage.paper==='58'?'selected':''}>حراري 58 ملم</option></select></div><div class=card><b>بيانات الشركة</b><div class=m>تظهر أعلى الفواتير والسندات وكشوف الحساب عند الطباعة.</div>
@@ -5247,7 +5273,7 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 <script>
 (function(){
   const __homeOrig=homeV;
-  homeV=function(){const r=__homeOrig.apply(this,arguments);Promise.resolve().then(()=>attentionCard()).then(()=>dashCard()).then(()=>guideCard());return r};
+  homeV=function(){const r=__homeOrig.apply(this,arguments);Promise.resolve().then(()=>occasionCard()).then(()=>attentionCard()).then(()=>dashCard()).then(()=>guideCard());return r};
 })();
 </script>
 
