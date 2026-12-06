@@ -1428,7 +1428,7 @@ function mfgV(){
   <input id=mq type=number inputmode=decimal placeholder="الكمية المنتَجة" oninput="mfgPrev()">
   <input id=mx type=number inputmode=decimal placeholder="مصاريف إضافية بالليرة (أجور، كهرباء) - اختياري" oninput="mfgPrev()">
   <div id=mprev></div><button class=b style="width:100%;margin-top:6px" onclick="doProd()">تنفيذ التصنيع</button>`:'<div class=m>أنشئ وصفة تصنيع أولاً من البطاقة التالية.</div>'}</div>
-  <div class=card><b>وصفة تصنيع</b><div class=m>اختر المنتج الجاهز، ثم أضف المواد اللازمة لإنتاج وحدة واحدة منه.</div>
+  <div class=card><b>وصفة تصنيع</b><div class=m>اختر المنتج الجاهز، ثم أضف المواد اللازمة لإنتاج وحدة واحدة منه. لتعديل مكوّن اضغط «تعديل» بجانبه، وغيّر كميته، ثم اضغط «+ مكوّن»، وأخيراً «حفظ الوصفة».</div>
   <select id=rp onchange="rcpLoad()">${po}</select><div id=rc></div>
   <div class=row><select id=rcs>${po}</select><input id=rcq type=number inputmode=decimal placeholder="الكمية لكل وحدة"></div>
   <div class=row><button class="b s" onclick="rcpAdd()">+ مكوّن</button><button class=b onclick="rcpSave()">حفظ الوصفة</button></div></div>
@@ -1469,7 +1469,7 @@ function rcpLoad(){
   S.rc=S.bom.filter(b=>b.product_id==$('#rp').value).map(b=>({id:b.component_id,qty:+b.qty}));rcpDraw();const rs=$('#rcs');if(rs&&rs.value==$('#rp').value){const o=[...rs.options].find(x=>x.value!=$('#rp').value);if(o)rs.value=o.value}
 }
 function rcpDraw(){
-  $('#rc').innerHTML=S.rc.map((x,k)=>`<div class=it><span>${esc(pname(x.id))}</span><span>${fmt(x.qty)} <button class="b s" style="padding:4px 10px" onclick="S.rc.splice(${k},1);rcpDraw()">✕</button></span></div>`).join('')||'<div class=m>لا مكونات بعد</div>'
+  $('#rc').innerHTML=S.rc.map((x,k)=>`<div class=it><span>${esc(pname(x.id))}</span><span>${fmt(x.qty)} <button class="b s" style="padding:4px 10px" onclick="rcpEdit(${k})">تعديل</button> <button class="b s" style="padding:4px 10px" onclick="S.rc.splice(${k},1);rcpDraw()">✕</button></span></div>`).join('')||'<div class=m>لا مكونات بعد</div>'
 }
 function rcpAdd(){
   const id=$('#rcs').value,q=qBase($('#rcq'));
@@ -4860,7 +4860,7 @@ const coHdr=()=>`${S.shop.brand_color?`<div style="height:4px;background:${S.sho
 const coFtr=()=>S.shop.invoice_note?`<hr><div style="text-align:center">${esc(S.shop.invoice_note)}</div>`:'';
 function coV(){
   const s=S.shop;S._wi=undefined;
-  $('#v').innerHTML=`${S.role==='owner'?`<div class=card><b>هوية المحل في الفواتير</b><div class=m>شعار ولون يظهران أعلى الفواتير والوصولات والتقارير المطبوعة. الشعار يُصغَّر تلقائياً، وأفضل ما يكون بخلفية شفافة (PNG).</div><div class=row style="margin-top:8px;align-items:center"><input type=color id=bcol value="${esc(S.shop.brand_color||'#0f7b4f')}" style="width:60px;height:40px;padding:0"><input type=file id=blogo accept="image/png,image/jpeg" style="flex:1"></div>${S.shop.logo_data?`<div style="margin-top:8px;text-align:center"><img src="${S.shop.logo_data}" alt="" style="max-height:60px"></div>`:''}<div class=row style="margin-top:8px"><button class=b onclick="brandSave()">حفظ الهوية</button>${S.shop.logo_data||S.shop.brand_color?'<button class="b s" onclick="brandSave(true)">إزالة الهوية</button>':''}</div></div>`:''}${S.role==='owner'?`<div class=card><b>اسم العملة الأساسية</b><div class=m>يظهر في الفواتير والكشوف والتقارير. الرمز الداخلي للعملة لا يتغير.</div><div class=m style="margin-top:8px">الاسم الحالي: <b>${esc(BCUR())}</b></div><input id=bnl maxlength="12" value="${esc(S.shop.base_label||'ل.س')}" placeholder="مثل ل.س أو درهم" style="margin-top:6px"><div class=m style="margin-top:6px">صيغ التفقيط (اختياري): مفرد|مثنى|جمع</div><input id=bnf maxlength="60" dir=rtl value="${esc(S.shop.base_forms||'')}" placeholder="درهم|درهمان|دراهم"><div class=row style="margin-top:8px"><button class=b onclick="baseNameSave()">حفظ اسم العملة</button></div></div>`:''}${S.role==='owner'?`<div class=card><b>إقفال الفترة</b><div class=m>لا يمكن تسجيل أو تعديل أي حركة بتاريخ يساوي تاريخ الإقفال أو يسبقه. اتركه فارغاً لإلغاء الإقفال.</div><div class=m style="margin-top:8px">الفترة مقفلة حتى: <b>${esc(S.shop.period_lock||'لا يوجد')}</b></div><input type=date id=plk dir=ltr value="${esc(S.shop.period_lock||'')}" style="margin-top:6px"><div class=row style="margin-top:8px"><button class=b onclick="periodLockSave()">حفظ الإقفال</button></div></div>`:''}<div class=card><b>نوع الورق للطباعة</b><div class=m>يُحفظ على هذا الجهاز. الإيصالات تُطبع بالعرض المختار، والكشوف والتقارير تبقى على A4.</div><select id=papsel onchange="setPaper(this.value)" style="margin-top:6px"><option value=a4 ${localStorage.paper!=='80'&&localStorage.paper!=='58'?'selected':''}>A4 (طابعة عادية)</option><option value=80 ${localStorage.paper==='80'?'selected':''}>حراري 80 ملم</option><option value=58 ${localStorage.paper==='58'?'selected':''}>حراري 58 ملم</option></select></div><div class=card><b>بيانات الشركة</b><div class=m>تظهر أعلى الفواتير والسندات وكشوف الحساب عند الطباعة.</div>
+  $('#v').innerHTML=`${S.role==='owner'?`<div class=card><b>سجل الأخطاء</b><div class=m>إظهار السجل في قائمة الإدارة. يُحفظ على هذا الجهاز، وإخفاؤه لا يحذف الأخطاء المسجّلة.</div><label class=row style="align-items:center;gap:8px;margin-top:8px"><input type=checkbox id=errvis ${localStorage.showErrs==='1'?'checked':''} onchange="setErrVis(this.checked)" style="width:auto"> إظهار سجل الأخطاء</label></div>`:''}${S.role==='owner'?`<div class=card><b>هوية المحل في الفواتير</b><div class=m>شعار ولون يظهران أعلى الفواتير والوصولات والتقارير المطبوعة. الشعار يُصغَّر تلقائياً، وأفضل ما يكون بخلفية شفافة (PNG).</div><div class=row style="margin-top:8px;align-items:center"><input type=color id=bcol value="${esc(S.shop.brand_color||'#0f7b4f')}" style="width:60px;height:40px;padding:0"><input type=file id=blogo accept="image/png,image/jpeg" style="flex:1"></div>${S.shop.logo_data?`<div style="margin-top:8px;text-align:center"><img src="${S.shop.logo_data}" alt="" style="max-height:60px"></div>`:''}<div class=row style="margin-top:8px"><button class=b onclick="brandSave()">حفظ الهوية</button>${S.shop.logo_data||S.shop.brand_color?'<button class="b s" onclick="brandSave(true)">إزالة الهوية</button>':''}</div></div>`:''}${S.role==='owner'?`<div class=card><b>اسم العملة الأساسية</b><div class=m>يظهر في الفواتير والكشوف والتقارير. الرمز الداخلي للعملة لا يتغير.</div><div class=m style="margin-top:8px">الاسم الحالي: <b>${esc(BCUR())}</b></div><input id=bnl maxlength="12" value="${esc(S.shop.base_label||'ل.س')}" placeholder="مثل ل.س أو درهم" style="margin-top:6px"><div class=m style="margin-top:6px">صيغ التفقيط (اختياري): مفرد|مثنى|جمع</div><input id=bnf maxlength="60" dir=rtl value="${esc(S.shop.base_forms||'')}" placeholder="درهم|درهمان|دراهم"><div class=row style="margin-top:8px"><button class=b onclick="baseNameSave()">حفظ اسم العملة</button></div></div>`:''}${S.role==='owner'?`<div class=card><b>إقفال الفترة</b><div class=m>لا يمكن تسجيل أو تعديل أي حركة بتاريخ يساوي تاريخ الإقفال أو يسبقه. اتركه فارغاً لإلغاء الإقفال.</div><div class=m style="margin-top:8px">الفترة مقفلة حتى: <b>${esc(S.shop.period_lock||'لا يوجد')}</b></div><input type=date id=plk dir=ltr value="${esc(S.shop.period_lock||'')}" style="margin-top:6px"><div class=row style="margin-top:8px"><button class=b onclick="periodLockSave()">حفظ الإقفال</button></div></div>`:''}<div class=card><b>نوع الورق للطباعة</b><div class=m>يُحفظ على هذا الجهاز. الإيصالات تُطبع بالعرض المختار، والكشوف والتقارير تبقى على A4.</div><select id=papsel onchange="setPaper(this.value)" style="margin-top:6px"><option value=a4 ${localStorage.paper!=='80'&&localStorage.paper!=='58'?'selected':''}>A4 (طابعة عادية)</option><option value=80 ${localStorage.paper==='80'?'selected':''}>حراري 80 ملم</option><option value=58 ${localStorage.paper==='58'?'selected':''}>حراري 58 ملم</option></select></div><div class=card><b>بيانات الشركة</b><div class=m>تظهر أعلى الفواتير والسندات وكشوف الحساب عند الطباعة.</div>
   <div class=m style="margin-top:8px">العنوان</div><input id=cad value="${esc(s.address||'')}" placeholder="مثال: حلب - الجميلية - شارع ...">
   <div class=m>أرقام الهاتف (يمكنك كتابة أكثر من رقم)</div><input id=cph dir=ltr value="${esc(s.phones||'')}" placeholder="0933 000 000 - 021 000 0000">
   <div class=m>رقم واتساب المحل (يظهر كرمز QR أعلى فواتير البيع، اتركه فارغاً لإخفائه)</div><input id=cwa dir=ltr inputmode=tel value="${esc(s.whatsapp||'')}" placeholder="0933 000 000">
@@ -5283,6 +5283,35 @@ document.head.appendChild(st);
 <script>
 /* تقريب عام: الافتراضي 4 خانات للمبالغ، ويمكن تحديد الخانات (مثل الكميات 6) */
 const round=(n,d=4)=>{const f=Math.pow(10,d);return Math.round((n+Number.EPSILON)*f)/f};
+</script>
+<script>
+/* ====== إظهار سجل الأخطاء وإخفاؤه (يختاره المالك) ====== */
+function applyErrVis(){
+  const g=GROUPS.find(x=>x[0]==='الإدارة');if(!g)return;
+  const on=(()=>{try{return localStorage.showErrs==='1'}catch(e){return false}})();
+  const i=g[1].indexOf('errs');
+  if(on&&i<0)g[1].splice(3,0,'errs');
+  if(!on&&i>=0)g[1].splice(i,1);
+}
+function setErrVis(v){
+  if(S.role!=='owner')return toast('للمالك فقط');
+  try{localStorage.showErrs=v?'1':'0'}catch(e){}
+  applyErrVis();
+  toast(v?'تم إظهار سجل الأخطاء في القائمة':'تم إخفاء سجل الأخطاء من القائمة');
+  nav(S.tab);
+}
+applyErrVis();
+</script>
+<script>
+/* ====== تعديل مكوّن في الوصفة ====== */
+function rcpEdit(k){
+  const x=(S.rc||[])[k];if(!x)return;
+  const rs=document.getElementById('rcs'),rq=document.getElementById('rcq');
+  if(rs)rs.value=x.id;
+  if(rq){rq.value=x.qty;rq.focus()}
+  const u=document.getElementById('rcq_u');if(u){const o=[...u.options].find(o=>Number(o.value)===1);if(o)u.value=o.value}
+  toast('عدّل الكمية ثم اضغط + مكوّن');
+}
 </script>
 </body>
 </html>
