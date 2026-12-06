@@ -1466,7 +1466,7 @@ async function _once_doProd(){
   if(r!==undefined){await refresh();toast('تم التصنيع ✓');mfgV()}
 }
 function rcpLoad(){
-  S.rc=S.bom.filter(b=>b.product_id==$('#rp').value).map(b=>({id:b.component_id,qty:+b.qty}));rcpDraw()
+  S.rc=S.bom.filter(b=>b.product_id==$('#rp').value).map(b=>({id:b.component_id,qty:+b.qty}));rcpDraw();const rs=$('#rcs');if(rs&&rs.value==$('#rp').value){const o=[...rs.options].find(x=>x.value!=$('#rp').value);if(o)rs.value=o.value}
 }
 function rcpDraw(){
   $('#rc').innerHTML=S.rc.map((x,k)=>`<div class=it><span>${esc(pname(x.id))}</span><span>${fmt(x.qty)} <button class="b s" style="padding:4px 10px" onclick="S.rc.splice(${k},1);rcpDraw()">✕</button></span></div>`).join('')||'<div class=m>لا مكونات بعد</div>'
@@ -1480,6 +1480,7 @@ function rcpAdd(){
 }
 async function rcpSave(...args){return runMutationOnce('rcpSave',()=>_once_rcpSave(...args))}
 async function _once_rcpSave(){
+  if(!S.rc||!S.rc.length)return toast('أضف مكوّناً واحداً على الأقل قبل حفظ الوصفة');
   const r=await call('set_bom',{p_shop:S.shop.id,p_product:$('#rp').value,p_items:S.rc.map(x=>({component_id:x.id,qty:x.qty}))});
   if(r!==undefined){await refresh();toast('تم حفظ الوصفة ✓');mfgV()}
 }
