@@ -1424,7 +1424,7 @@ function mfgV(){
   const withB=[...new Set(S.bom.map(b=>b.product_id))],po=S.prods.map(p=>`<option value=${p.id}>${esc(p.name)}`).join('');
   $('#v').innerHTML=`<div class=card><b>تنفيذ تصنيع</b>
   <div class=m>المستودع: ${esc((S.whs.find(w=>w.id==S.wh)||{}).name||'')} (تُخصم منه المواد ويُضاف إليه المنتج)</div>
-  ${withB.length?`<select id=mp onchange="mfgPrev()">${withB.map(id=>`<option value=${id}>${esc(pname(id))}`).join('')}</select>
+  ${withB.length?`<select id=mp onchange="mpChanged()">${withB.map(id=>`<option value=${id}>${esc(pname(id))}`).join('')}</select>
   <input id=mq type=number inputmode=decimal placeholder="الكمية المنتَجة" oninput="mfgPrev()">
   <input id=mx type=number inputmode=decimal placeholder="مصاريف إضافية بالليرة (أجور، كهرباء) - اختياري" oninput="mfgPrev()">
   <div id=mprev></div><button class=b style="width:100%;margin-top:6px" onclick="doProd()">تنفيذ التصنيع</button>`:'<div class=m>أنشئ وصفة تصنيع أولاً من البطاقة التالية.</div>'}</div>
@@ -1433,7 +1433,7 @@ function mfgV(){
   <div class=row><select id=rcs>${po}</select><input id=rcq type=number inputmode=decimal placeholder="الكمية لكل وحدة"></div>
   <div class=row><button class="b s" onclick="rcpAdd()">+ مكوّن</button><button class=b onclick="rcpSave()">حفظ الوصفة</button></div></div>
   <div class=card id=pl></div>`;
-  if(withB.length)mfgPrev();
+  if(withB.length){const rp=$('#rp'),mp=$('#mp');if(rp&&mp&&[...rp.options].some(o=>o.value==mp.value))rp.value=mp.value;mfgPrev()}
   if(S.prods.length)rcpLoad();
   prodList()
 }
@@ -5311,6 +5311,14 @@ function rcpEdit(k){
   if(rq){rq.value=x.qty;rq.focus()}
   const u=document.getElementById('rcq_u');if(u){const o=[...u.options].find(o=>Number(o.value)===1);if(o)u.value=o.value}
   toast('عدّل الكمية ثم اضغط + مكوّن');
+}
+</script>
+<script>
+/* ====== قسم التنفيذ يتحكم بمحرر الوصفة ====== */
+function mpChanged(){
+  const rp=document.getElementById('rp'),mp=document.getElementById('mp');
+  if(rp&&mp&&[...rp.options].some(o=>o.value==mp.value))rp.value=mp.value;
+  mfgPrev();rcpLoad();
 }
 </script>
 </body>
