@@ -3024,7 +3024,7 @@ function agShow(){
   <div class=m style="margin-top:8px">عرض المبالغ بعملة</div><select onchange="S.ag.cur=this.value;agShow()">${curOptions(a.cur)}</select>
   <div class=row style="margin-top:8px"><button class=b onclick="agPrint()">طباعة</button><button class="b s" onclick="agPdf()">ملف PDF</button></div>
   <div class=m style="margin-top:6px">العمر من تاريخ كل فاتورة غير مسددة، والتسديدات تُخصم من الأقدم أولاً. اضغط على الاسم للتفاصيل.</div></div>
-  <div class=card style="overflow-x:auto">${D.E.length?`<div class=m style="margin-bottom:6px">${agSub(D)}</div><table style="width:100%;border-collapse:collapse">${tbH(agCols,TH)}${D.E.slice(0,S.agShow||100).map(e=>`<tr onclick="partnerV('${e.id}')" style="cursor:pointer"><td ${TD}>${esc(e.n)}<td ${TD}><b>${fmt(e.t)}</b><td ${TD}>${fmt(e.a)}<td ${TD}>${fmt(e.b)}<td ${TD}>${fmt(e.c)}<td ${TD} class="${e.d>0?'neg':''}">${fmt(e.d)}</tr>`).join('')}${D.E.length<=(S.agShow||100)?tbR(['<b>المجموع</b>','<b>'+fmt(T.t)+'</b>','<b>'+fmt(T.a)+'</b>','<b>'+fmt(T.b)+'</b>','<b>'+fmt(T.c)+'</b>','<b>'+fmt(T.d)+'</b>'],TD):''}</table>${D.E.length>(S.agShow||100)?`<div class=m style="margin-top:6px">المجموع الكامل (${D.E.length} زبوناً): ${fmt(T.t)} · أكثر من 90 يوماً: ${fmt(T.d)}</div><button class="b s" style="width:100%;margin-top:8px" onclick="agMore()">عرض المزيد (${D.E.length-(S.agShow||100)} متبقياً)</button>`:''}
+  ${agMobile()?agCards(D):''}<div class=card style="overflow-x:auto;${agMobile()?'display:none':''}">${D.E.length?`<div class=m style="margin-bottom:6px">${agSub(D)}</div><table style="width:100%;border-collapse:collapse">${tbH(agCols,TH)}${D.E.slice(0,S.agShow||100).map(e=>`<tr onclick="partnerV('${e.id}')" style="cursor:pointer"><td ${TD}>${esc(e.n)}<td ${TD}><b>${fmt(e.t)}</b><td ${TD}>${fmt(e.a)}<td ${TD}>${fmt(e.b)}<td ${TD}>${fmt(e.c)}<td ${TD} class="${e.d>0?'neg':''}">${fmt(e.d)}</tr>`).join('')}${D.E.length<=(S.agShow||100)?tbR(['<b>المجموع</b>','<b>'+fmt(T.t)+'</b>','<b>'+fmt(T.a)+'</b>','<b>'+fmt(T.b)+'</b>','<b>'+fmt(T.c)+'</b>','<b>'+fmt(T.d)+'</b>'],TD):''}</table>${D.E.length>(S.agShow||100)?`<div class=m style="margin-top:6px">المجموع الكامل (${D.E.length} زبوناً): ${fmt(T.t)} · أكثر من 90 يوماً: ${fmt(T.d)}</div><button class="b s" style="width:100%;margin-top:8px" onclick="agMore()">عرض المزيد (${D.E.length-(S.agShow||100)} متبقياً)</button>`:''}
   <div class=m style="margin-top:8px">منها أكثر من 90 يوماً: <b class=neg>${fmt(T.d)} ${esc(curSym(a.cur))}</b> (${pctS(T.d,T.t)})</div>`:'<div class=empty>لا توجد ديون</div>'}</div>
   <button class="b s" style="width:100%" onclick="debtV()">رجوع</button>`
 }
@@ -4568,6 +4568,20 @@ function finPrint(){
   const L=S.finLast;if(!L)return toast('اعرض القائمة أولاً');
   repPrint(L.title+' · '+(S.shop.name||''),L.sub,'<table style="width:100%;border-collapse:collapse">'+L.rows.map(r=>FIN_ROW(r[0],r[1])).join('')+'</table>');
 }
+
+/* ====== أعمار الديون على الجوال: بطاقات بدل الجدول ====== */
+const agMobile=()=>matchMedia('(max-width:600px)').matches;
+function agCards(D){
+  if(!D.E.length)return '<div class=card><div class=empty>لا توجد ديون مستحقة</div></div>';
+  const N=S.agShow||100,T=D.T;
+  const items=D.E.slice(0,N).map(e=>
+    '<div class="it" onclick="partnerV(\''+e.id+'\')" style="cursor:pointer"><span><b>'+esc(e.n)+'</b><br>'+
+    '<span class="m">0-30: '+fmt(e.a)+' · 31-60: '+fmt(e.b)+' · 61-90: '+fmt(e.c)+' · +90: <span '+(e.d>0?'class="neg"':'')+'>'+fmt(e.d)+'</span></span></span>'+
+    '<b>'+fmt(e.t)+'</b></div>').join('');
+  const more=D.E.length>N?'<button class="b s" style="width:100%;margin-top:8px" onclick="agMore()">عرض المزيد ('+(D.E.length-N)+' متبقياً)</button>':'';
+  return '<div class="card"><b>الديون حسب العمر</b><div class="m" style="margin-top:6px">'+agSub(D)+'</div>'+items+more+
+    '<div class="it" style="margin-top:8px"><span><b>المجموع</b></span><b>'+fmt(T.t)+'</b></div></div>';
+}
 async function addPart(...args){return runMutationOnce('addPart',()=>_once_addPart(...args))}
 async function _once_addPart(){
   const n=$('#an').value.trim();if(!n)return toast('الاسم مطلوب');
@@ -5252,5 +5266,6 @@ st.textContent='@media print{#rcpt.a4inv{width:170mm!important;margin:0 auto!imp
 document.head.appendChild(st);
 })();
 </script>
+<style>@media(max-width:600px){.b{min-height:44px;padding:12px 16px}.it{min-height:48px}}</style>
 </body>
 </html>
