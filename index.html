@@ -543,7 +543,7 @@ function toggleTheme(){const t=isDark()?'light':'dark';document.documentElement.
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',themeSync);
 
 /* ---- التنقل ---- */
-const GROUPS=[['',['home']],['البيع والسندات',['sale','buy','hist','rcv','vch','reps','quotes']],['الديون والشيكات',['debt','cheques','stmt','recon']],['المخزون',['prod','stock','offers','stocktake','expiry','mfg','pmov']],['التقارير والمالية',['rep','fin','acc','curr']],['يومياً',['daily','closing','bcast','excel']],['الإدارة',['team','audit','errs','co','bkp','memo','help']]];
+const GROUPS=[['',['home']],['البيع والسندات',['sale','buy','hist','rcv','vch','reps','quotes']],['الديون والشيكات',['debt','cheques','stmt','recon']],['المخزون',['prod','stock','offers','stocktake','expiry','mfg','pmov']],['التقارير والمالية',['rep','fin','acc','curr']],['يومياً',['daily','closing','bcast','excel']],['الإدارة',['team','audit','co','bkp','memo','help']]];
 const PRI=['home','sale','hist','debt','prod','rep','buy','stock','rcv','help'];
 const priTabs=()=>PRI.filter(tabOk).slice(0,4);
 function drawer(on){document.body.classList.toggle('drw',!!on);const m=$('#bn [data-more]');if(m)m.setAttribute('aria-expanded',!!on);if(on)setTimeout(()=>{const b=$('#side .snav button.on')||$('#side .snav button');b&&b.focus()},120)}
@@ -1475,7 +1475,7 @@ function rcpAdd(){
   const id=$('#rcs').value,q=qBase($('#rcq'));
   if(!(q>0))return toast('أدخل الكمية');
   if(id==$('#rp').value)return toast('المنتج لا يكون مكوّناً لنفسه');
-  const e=S.rc.find(x=>x.id==id);e?e.qty+=q:S.rc.push({id,qty:q});
+  const e=S.rc.find(x=>x.id==id);if(e){e.qty=q;toast('تم تحديث كمية المكوّن')}else S.rc.push({id,qty:q});
   $('#rcq').value='';rcpDraw()
 }
 async function rcpSave(...args){return runMutationOnce('rcpSave',()=>_once_rcpSave(...args))}
@@ -4356,13 +4356,6 @@ async function attentionCard(){
     if(can('reports')||can('vouchers')){
       const {data}=await db.from('partner_balances').select('receivable').gt('receivable',0);
       if(data&&data.length)items.push({n:data.length,t:'زبون عليه دين',go:'debt'});
-    }
-  }catch(e){}
-  try{
-    if(S.role==='owner'){
-      const {data}=await db.rpc('list_app_errors',{p_shop:S.shop.id,p_limit:200});
-      const day=(data||[]).filter(e=>Date.now()-new Date(e.created_at).getTime()<864e5).length;
-      if(day)items.push({n:day,t:'خطأ جديد خلال 24 ساعة',go:'errs'});
     }
   }catch(e){}
   if(S.tab!=='home')return;
