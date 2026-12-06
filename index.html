@@ -1036,7 +1036,7 @@ async function _once_adjust(id){
   const shown=round(cur/f,4);
   const v=await ask('جرد: '+p.name,shown,{msg:'الكمية الفعلية بهذا المستودع بالوحدة المختارة (المسجّل بالنظام: '+fmt(shown)+')',num:true,icon:'stock',yes:'حفظ'});
   if(v===null||v===''||isNaN(+v)||+v<0)return;
-  const r=await call('post_stock_adjust_wh',{p_wh:S.wh,p_shop:S.shop.id,p_client:uid(),p_product:id,p_new_qty:round(+v*f),p_reason:'جرد'});
+  const r=await call('post_stock_adjust_wh',{p_wh:S.wh,p_shop:S.shop.id,p_client:uid(),p_product:id,p_new_qty:round(+v*f,6),p_reason:'جرد'});
   if(r!==undefined){await refresh();toast('تمت التسوية ✓');stockV()}
 }
 async function addWh(...args){return runMutationOnce('addWh',()=>_once_addWh(...args))}
@@ -2441,7 +2441,7 @@ async function _once_lotSet(id){
   const v=await ask('كمية الدفعة: '+p.name,l.qty_remaining,{msg:'الكمية الفعلية المتبقية من هذه الدفعة ('+l.expiry_date+'). هذا يعدّل سجل الدفعة فقط ولا يغيّر مخزون المادة.',num:true,icon:'stock',yes:'حفظ'});
   if(v===null||v===''||isNaN(+v)||+v<0)return;
   if(!navigator.onLine)return toast('هذه العملية تحتاج اتصالاً بالإنترنت');
-  const r=await call('lot_adjust',{p_shop:S.shop.id,p_lot:id,p_new_qty:round(+v*lf)});
+  const r=await call('lot_adjust',{p_shop:S.shop.id,p_lot:id,p_new_qty:round(+v*lf,6)});
   if(r!==undefined){await refresh();toast('تم التعديل ✓');expiryV()}
 }
 async function lotDispose(...a){return runMutationOnce('lotDispose',()=>_once_lotDispose(...a))}
@@ -3653,7 +3653,7 @@ function pickFactor(pid){
 function qBase(inp){
   const sel=document.getElementById(inp.id+'_u');
   const f=Number(sel?.value)||1;
-  return round(Number(toEn(inp.value))*f);
+  return round(Number(toEn(inp.value))*f,6);
 }
 function attachUnit(inp,pid){
   if(!inp)return null;
@@ -5287,5 +5287,9 @@ document.head.appendChild(st);
 </script>
 <style>@media(max-width:600px){.b{min-height:44px;padding:12px 16px}.it{min-height:48px}}</style>
 <script>setTimeout(function(){var m=document.getElementById('splash-msg');if(m&&document.getElementById('splash')){m.innerHTML='الاتصال أبطأ من المعتاد. تحقق من الإنترنت ';var b=document.createElement('button');b.className='b';b.textContent='إعادة المحاولة';b.onclick=function(){location.reload()};m.appendChild(b)}},12000);</script>
+<script>
+/* تقريب عام: الافتراضي 4 خانات للمبالغ، ويمكن تحديد الخانات (مثل الكميات 6) */
+const round=(n,d=4)=>{const f=Math.pow(10,d);return Math.round((n+Number.EPSILON)*f)/f};
+</script>
 </body>
 </html>
