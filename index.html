@@ -878,7 +878,7 @@ function qKey(e){if(e.key=='Enter'){e.preventDefault();pickBar()}else if(e.key==
 function pickBar(){
   const el=$('#q'),{n,q}=qParse(el.value);if(!q)return;
   let p=S.prods.find(x=>x.barcode&&x.barcode===q);
-  if(!p){const r=pMatch(q);if(r.length==1)p=r[0]}
+  if(!p){const r=pMatch(q);if(r.length==1)p=r[0];else if(r.length>1){const t=q.trim().toLowerCase();p=r.find(x=>String(x.name||'').trim().toLowerCase()===t)||null}}
   if(p){add(p.id,n>0?n:1);beep(1);el.value='';srch()}
   else if(/^\d{5,}$/.test(q)){beep(0);toast('باركود غير معروف: '+q);el.select()}
   else toast('اختر المنتج من النتائج')
@@ -1001,7 +1001,7 @@ async function _once_post(){
   }else{
     let no=null;try{const g=await db.from(sale?'sales':'purchases').select('invoice_no').eq('id',r).maybeSingle();no=g&&g.data?g.data.invoice_no:null}catch(e){}
     if(snapObj&&no)snapObj.invoice_no=no;
-    toast('تم التسجيل ✓'+(no?' · رقم '+no:''));
+    {const pv=(($('#pt')||{}).value)||'';const pn=pv?((S.parts||[]).find(x=>String(x.id)===String(pv))||{}).name:'';const curS=(S.cur==='USD'?'$':BCUR());toast((sale?'تم تسجيل بيع بـ ':'تم تسجيل شراء بـ ')+fmt(t)+' '+curS+(no?' · فاتورة #'+no:'')+(pn?' · '+pn:'')+' ✓')}
     if(auto)printObj(snapObj)
   }
 }
@@ -4428,6 +4428,98 @@ async function quoteCancel(id){
   if(r.error)return toast(r.error.message);
   toast('تم إلغاء العرض');quotesV();
 }
+
+/* ====== بطاقة «نظرة سريعة» في الصفحة الرئيسية (للمالك ومن لديه التقارير) ====== */
+async function dashCard(){
+  if(S.tab!=='home')return;
+  if(!(S.role==='owner'||can('reports')))return;
+  const t=today(),y=ld(new Date(Date.now()-864e5)),w=ld(new Date(Date.now()-6*864e5));
+  let todaySum=0,yestSum=0,top=[];
+  try{
+    const {data:sd}=await db.from('sales').select('sale_date,total_base').gte('sale_date',y).is('voided_at',null);
+    (sd||[]).forEach(x=>{const v=+x.total_base||0;if(x.sale_date===t)todaySum+=v;else if(x.sale_date===y)yestSum+=v});
+    const {data:it}=await db.from('sale_items').select('qty,products(name),sales!inner(sale_date,voided_at)').gte('sales.sale_date',w).is('sales.voided_at',null);
+    const agg={};(it||[]).forEach(x=>{const n=(x.products&&x.products.name)||'مادة';agg[n]=(agg[n]||0)+(+x.qty||0)});
+    top=Object.entries(agg).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  }catch(e){return}
+  if(S.tab!=='home')return;
+  const diff=yestSum>0?Math.round((todaySum-yestSum)/yestSum*100):null;
+  const arrow=diff===null?'':(diff>=0?' ▲ ':' ▼ ')+Math.abs(diff)+'% عن أمس';
+  const html='<div id="dash" class="card" style="border:1px solid #16a34a">'+
+    '<b>نظرة سريعة</b>'+
+    '<div class="it"><span>مبيعات اليوم</span><b>'+fmt(todaySum)+' '+BCUR()+'</b></div>'+
+    '<div class="it"><span>مبيعات أمس</span><b>'+fmt(yestSum)+' '+BCUR()+'</b></div>'+
+    (arrow?'<div class="m" style="margin-top:6px">'+arrow+'</div>':'')+
+    (top.length?'<div class="m" style="margin-top:10px"><b>أكثر الأصناف مبيعاً هذا الأسبوع</b><br>'+
+      top.map((x,i)=>(i+1)+'. '+esc(x[0])+' ('+fmt(x[1])+')').join('<br>')+'</div>':'')+
+    '</div>';
+  const old=document.getElementById('dash');if(old)old.remove();
+  const a=document.getElementById('attn');
+  if(a)a.insertAdjacentHTML('afterend',html);
+  else{const host=document.getElementById('v');if(host)host.insertAdjacentHTML('afterbegin',html)}
+}
+
+/* ====== «الخطوة التالية»: مرشد يقترح ما ينقص المحل (للمالك فقط) ====== */
+async function guideCard(){
+  if(S.tab!=='home'||S.role!=='owner')return;
+  const steps=[];
+  const hasProd=(S.prods||[]).length>0;
+  const hasParty=(S.parts||[]).length>0;
+  const hasRate=+S.shop.usd_rate>0;
+  const hasInfo=!!(S.shop.address||S.shop.phones);
+  let hasSale=true;
+  try{
+    const {count}=await db.from('sales').select('id',{count:'exact',head:true}).eq('shop_id',S.shop.id);
+    hasSale=(count||0)>0;
+  }catch(e){}
+  if(!hasProd)steps.push({t:'أضف أول مادة إلى المحل',go:'prod'});
+  if(!hasRate)steps.push({t:'حدّد سعر الدولار ليُحسب الدولار بالليرة',go:'curr'});
+  if(!hasInfo)steps.push({t:'أضف عنوان المحل ورقم هاتفه ليظهرا في الفواتير',go:'co'});
+  if(!hasParty)steps.push({t:'أضف أول زبون أو مورد',go:'debt'});
+  if(hasProd&&!hasSale)steps.push({t:'سجّل أول بيع وجرّب النظام',go:'sale'});
+  if(S.tab!=='home')return;
+  const old=document.getElementById('guide');if(old)old.remove();
+  if(!steps.length)return;
+  const html='<div id="guide" class="card" style="border:1px solid #2563eb"><b>الخطوة التالية</b>'+
+    steps.slice(0,2).map(x=>'<div class="it cl" onclick="nav(\''+x.go+'\')" style="cursor:pointer"><span>'+x.t+'</span><b>←</b></div>').join('')+
+    '</div>';
+  const d=document.getElementById('dash'),a=document.getElementById('attn'),host=document.getElementById('v');
+  if(d)d.insertAdjacentHTML('afterend',html);
+  else if(a)a.insertAdjacentHTML('afterend',html);
+  else if(host)host.insertAdjacentHTML('afterbegin',html);
+}
+
+/* ====== الهوية البصرية: شعار ولون ====== */
+function brandShrink(file){
+  return new Promise((ok,bad)=>{
+    const img=new Image(),url=URL.createObjectURL(file);
+    img.onload=()=>{
+      const max=200,sc=Math.min(1,max/Math.max(img.width,img.height));
+      const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      let d=c.toDataURL('image/png');
+      if(d.length>60000)d=c.toDataURL('image/jpeg',0.85);
+      d.length>60000?bad(new Error('الشعار كبير، جرّب صورة أبسط')):ok(d);
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);bad(new Error('تعذّر قراءة الصورة'))};
+    img.src=url;
+  });
+}
+async function brandSave(remove){
+  if(S.role!=='owner')return toast('للمالك فقط');
+  let color=(($('#bcol')||{}).value)||null,logo=S.shop.logo_data||null;
+  if(remove){color=null;logo=null}
+  else{
+    const f=(($('#blogo')||{}).files||[])[0];
+    if(f){try{logo=await brandShrink(f)}catch(e){return toast(e.message)}}
+  }
+  const r=await db.rpc('set_brand',{p_shop:S.shop.id,p_color:color,p_logo:logo});
+  if(r.error)return toast(r.error.message);
+  S.shop.brand_color=color;S.shop.logo_data=logo;
+  toast(remove?'تمت إزالة الهوية':'تم حفظ الهوية ✓');
+  coV();
+}
 async function addPart(...args){return runMutationOnce('addPart',()=>_once_addPart(...args))}
 async function _once_addPart(){
   const n=$('#an').value.trim();if(!n)return toast('الاسم مطلوب');
@@ -4690,11 +4782,11 @@ function tafqeet(v,code){
 }
 const invKind=x=>+x.paid>=+x.total-0.0001?'نقدية':'آجلة';
 const invTitle=x=>'فاتورة '+invKind(x);
-const coHdr=()=>`<h3 style="text-align:center;margin:0">${esc(S.shop.name)}</h3>${S.shop.address?`<div style="text-align:center;font-size:11px">${esc(S.shop.address)}</div>`:''}${S.shop.phones?`<div style="text-align:center;font-size:11px" dir=ltr>${esc(S.shop.phones)}</div>`:''}`;
+const coHdr=()=>`${S.shop.brand_color?`<div style="height:4px;background:${S.shop.brand_color};margin-bottom:6px"></div>`:''}${S.shop.logo_data?`<img src="${S.shop.logo_data}" alt="" style="display:block;margin:0 auto 4px;max-height:60px;max-width:70%">`:''}<h3 style="text-align:center;margin:0${S.shop.brand_color?';color:'+S.shop.brand_color:''}">${esc(S.shop.name)}</h3>${S.shop.address?`<div style="text-align:center;font-size:11px">${esc(S.shop.address)}</div>`:''}${S.shop.phones?`<div style="text-align:center;font-size:11px" dir=ltr>${esc(S.shop.phones)}</div>`:''}`;
 const coFtr=()=>S.shop.invoice_note?`<hr><div style="text-align:center">${esc(S.shop.invoice_note)}</div>`:'';
 function coV(){
   const s=S.shop;S._wi=undefined;
-  $('#v').innerHTML=`${S.role==='owner'?`<div class=card><b>اسم العملة الأساسية</b><div class=m>يظهر في الفواتير والكشوف والتقارير. الرمز الداخلي للعملة لا يتغير.</div><div class=m style="margin-top:8px">الاسم الحالي: <b>${esc(BCUR())}</b></div><input id=bnl maxlength="12" value="${esc(S.shop.base_label||'ل.س')}" placeholder="مثل ل.س أو درهم" style="margin-top:6px"><div class=m style="margin-top:6px">صيغ التفقيط (اختياري): مفرد|مثنى|جمع</div><input id=bnf maxlength="60" dir=rtl value="${esc(S.shop.base_forms||'')}" placeholder="درهم|درهمان|دراهم"><div class=row style="margin-top:8px"><button class=b onclick="baseNameSave()">حفظ اسم العملة</button></div></div>`:''}${S.role==='owner'?`<div class=card><b>إقفال الفترة</b><div class=m>لا يمكن تسجيل أو تعديل أي حركة بتاريخ يساوي تاريخ الإقفال أو يسبقه. اتركه فارغاً لإلغاء الإقفال.</div><div class=m style="margin-top:8px">الفترة مقفلة حتى: <b>${esc(S.shop.period_lock||'لا يوجد')}</b></div><input type=date id=plk dir=ltr value="${esc(S.shop.period_lock||'')}" style="margin-top:6px"><div class=row style="margin-top:8px"><button class=b onclick="periodLockSave()">حفظ الإقفال</button></div></div>`:''}<div class=card><b>نوع الورق للطباعة</b><div class=m>يُحفظ على هذا الجهاز. الإيصالات تُطبع بالعرض المختار، والكشوف والتقارير تبقى على A4.</div><select id=papsel onchange="setPaper(this.value)" style="margin-top:6px"><option value=a4 ${localStorage.paper!=='80'&&localStorage.paper!=='58'?'selected':''}>A4 (طابعة عادية)</option><option value=80 ${localStorage.paper==='80'?'selected':''}>حراري 80 ملم</option><option value=58 ${localStorage.paper==='58'?'selected':''}>حراري 58 ملم</option></select></div><div class=card><b>بيانات الشركة</b><div class=m>تظهر أعلى الفواتير والسندات وكشوف الحساب عند الطباعة.</div>
+  $('#v').innerHTML=`${S.role==='owner'?`<div class=card><b>هوية المحل في الفواتير</b><div class=m>شعار ولون يظهران أعلى الفواتير والوصولات والتقارير المطبوعة. الشعار يُصغَّر تلقائياً، وأفضل ما يكون بخلفية شفافة (PNG).</div><div class=row style="margin-top:8px;align-items:center"><input type=color id=bcol value="${esc(S.shop.brand_color||'#0f7b4f')}" style="width:60px;height:40px;padding:0"><input type=file id=blogo accept="image/png,image/jpeg" style="flex:1"></div>${S.shop.logo_data?`<div style="margin-top:8px;text-align:center"><img src="${S.shop.logo_data}" alt="" style="max-height:60px"></div>`:''}<div class=row style="margin-top:8px"><button class=b onclick="brandSave()">حفظ الهوية</button>${S.shop.logo_data||S.shop.brand_color?'<button class="b s" onclick="brandSave(true)">إزالة الهوية</button>':''}</div></div>`:''}${S.role==='owner'?`<div class=card><b>اسم العملة الأساسية</b><div class=m>يظهر في الفواتير والكشوف والتقارير. الرمز الداخلي للعملة لا يتغير.</div><div class=m style="margin-top:8px">الاسم الحالي: <b>${esc(BCUR())}</b></div><input id=bnl maxlength="12" value="${esc(S.shop.base_label||'ل.س')}" placeholder="مثل ل.س أو درهم" style="margin-top:6px"><div class=m style="margin-top:6px">صيغ التفقيط (اختياري): مفرد|مثنى|جمع</div><input id=bnf maxlength="60" dir=rtl value="${esc(S.shop.base_forms||'')}" placeholder="درهم|درهمان|دراهم"><div class=row style="margin-top:8px"><button class=b onclick="baseNameSave()">حفظ اسم العملة</button></div></div>`:''}${S.role==='owner'?`<div class=card><b>إقفال الفترة</b><div class=m>لا يمكن تسجيل أو تعديل أي حركة بتاريخ يساوي تاريخ الإقفال أو يسبقه. اتركه فارغاً لإلغاء الإقفال.</div><div class=m style="margin-top:8px">الفترة مقفلة حتى: <b>${esc(S.shop.period_lock||'لا يوجد')}</b></div><input type=date id=plk dir=ltr value="${esc(S.shop.period_lock||'')}" style="margin-top:6px"><div class=row style="margin-top:8px"><button class=b onclick="periodLockSave()">حفظ الإقفال</button></div></div>`:''}<div class=card><b>نوع الورق للطباعة</b><div class=m>يُحفظ على هذا الجهاز. الإيصالات تُطبع بالعرض المختار، والكشوف والتقارير تبقى على A4.</div><select id=papsel onchange="setPaper(this.value)" style="margin-top:6px"><option value=a4 ${localStorage.paper!=='80'&&localStorage.paper!=='58'?'selected':''}>A4 (طابعة عادية)</option><option value=80 ${localStorage.paper==='80'?'selected':''}>حراري 80 ملم</option><option value=58 ${localStorage.paper==='58'?'selected':''}>حراري 58 ملم</option></select></div><div class=card><b>بيانات الشركة</b><div class=m>تظهر أعلى الفواتير والسندات وكشوف الحساب عند الطباعة.</div>
   <div class=m style="margin-top:8px">العنوان</div><input id=cad value="${esc(s.address||'')}" placeholder="مثال: حلب - الجميلية - شارع ...">
   <div class=m>أرقام الهاتف (يمكنك كتابة أكثر من رقم)</div><input id=cph dir=ltr value="${esc(s.phones||'')}" placeholder="0933 000 000 - 021 000 0000">
   <div class=m>رقم واتساب المحل (يظهر كرمز QR أعلى فواتير البيع، اتركه فارغاً لإخفائه)</div><input id=cwa dir=ltr inputmode=tel value="${esc(s.whatsapp||'')}" placeholder="0933 000 000">
@@ -5081,12 +5173,26 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 <script>
 (function(){
   const __homeOrig=homeV;
-  homeV=function(){const r=__homeOrig.apply(this,arguments);Promise.resolve().then(()=>attentionCard());return r};
+  homeV=function(){const r=__homeOrig.apply(this,arguments);Promise.resolve().then(()=>attentionCard()).then(()=>dashCard()).then(()=>guideCard());return r};
 })();
 </script>
 
 <script>
 (function(){ ICO.quotes=ICO.sale; })();
 </script>
+
+/* ====== سرعة البيع: التركيز التلقائي على البحث (الحاسوب فقط) ====== */
+(function(){
+  const __invOrig=inv;
+  inv=function(){
+    const r=__invOrig.apply(this,arguments);
+    setTimeout(()=>{
+      if(S.tab!=='sale'||!matchMedia('(min-width:960px)').matches)return;
+      const q=document.getElementById('q');
+      if(q&&document.activeElement!==q)q.focus();
+    },60);
+    return r;
+  };
+})();
 </body>
 </html>
