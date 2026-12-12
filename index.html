@@ -2038,7 +2038,7 @@ async function _once_addProd(){
 }
 function editP(id){
   const p=S.prods.find(x=>x.id==id);
-  $('#v').innerHTML=`<div class=card><b>تعديل المادة</b><input id=en value="${esc(p.name)}"><div class=row><input id=eb value="${esc(p.barcode||'')}" placeholder="الباركود"><button class="b s" style="flex:0;padding:10px 14px" onclick="scanTo('eb')">📷</button></div>
+  $('#v').innerHTML=`<div class=card><b>صورة المادة</b><div class=m>تظهر في كارت المادة. تُصغَّر تلقائياً.</div><div id=pimg style="text-align:center;margin:8px 0;min-height:60px"></div><input type=file id=pimgf accept="image/png,image/jpeg"><div class=row style="margin-top:8px"><button class=b onclick="prodImgSave('${id}')">حفظ الصورة</button><button class="b s" onclick="prodImgRemove('${id}')">إزالة الصورة</button></div></div><div class=card><b>تعديل المادة</b><input id=en value="${esc(p.name)}"><div class=row><input id=eb value="${esc(p.barcode||'')}" placeholder="الباركود"><button class="b s" style="flex:0;padding:10px 14px" onclick="scanTo('eb')">📷</button></div>
   <details class="fsec"><summary>الوحدة والصلاحية</summary><label class=fl>الوحدة الأساسية (المخزون يُحفظ بها)</label><input id=eun value="${esc(p.unit||'قطعة')}">
   <label class=m style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type=checkbox id=exe style="width:auto;margin:0" ${p.track_expiry?'checked':''} onchange="$('#exd').style.display=this.checked?'':'none'"> هذه المادة تتطلب تاريخ صلاحية</label>
   <div id=exd style="${p.track_expiry?'':'display:none'}"><label class=fl>التنبيه قبل انتهاء الصلاحية بـ (يوم)</label><input id=exn type=number inputmode=numeric value="${alDays(p)}"></div>
@@ -4620,6 +4620,33 @@ function occasionHide(){
   try{localStorage.occHide='1'}catch(e){}
   const el=document.getElementById('occ');if(el)el.remove();
 }
+
+/* ====== صورة المادة ====== */
+async function prodImgLoad(id){
+  const el=document.getElementById('pimg');if(!el)return;
+  const {data,error}=await db.rpc('product_image',{p_shop:S.shop.id,p_product:id});
+  if(!document.getElementById('pimg'))return;
+  if(error){el.innerHTML='<div class="m">تعذّر تحميل الصورة</div>';return}
+  el.innerHTML=data?'<img src="'+data+'" alt="" style="max-height:160px;max-width:100%;border-radius:10px">':'<div class="m">لا توجد صورة</div>';
+}
+async function prodImgSave(id){
+  if(S.role!=='owner'&&!can('products'))return toast('ليست لديك صلاحية لهذه العملية');
+  const f=(((document.getElementById('pimgf')||{}).files)||[])[0];
+  if(!f)return toast('اختر صورة أولاً');
+  let img;try{img=await brandShrink(f)}catch(e){return toast(e.message)}
+  const r=await db.rpc('set_product_image',{p_shop:S.shop.id,p_product:id,p_img:img});
+  if(r.error)return toast(r.error.message);
+  toast('تم حفظ صورة المادة ✓');prodImgLoad(id);
+}
+async function prodImgRemove(id){
+  const r=await db.rpc('set_product_image',{p_shop:S.shop.id,p_product:id,p_img:null});
+  if(r.error)return toast(r.error.message);
+  toast('تمت إزالة الصورة');prodImgLoad(id);
+}
+(function(){
+  const __ep=editP;
+  editP=function(id){const r=__ep.apply(this,arguments);setTimeout(()=>prodImgLoad(id),0);return r};
+})();
 async function addPart(...args){return runMutationOnce('addPart',()=>_once_addPart(...args))}
 async function _once_addPart(){
   const n=$('#an').value.trim();if(!n)return toast('الاسم مطلوب');
