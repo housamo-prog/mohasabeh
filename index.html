@@ -748,7 +748,7 @@ async function currencyV(){
   const {data,error}=await db.from('shop_currencies').select('*').eq('shop_id',S.shop.id).order('code');
   if(!error&&data){S.currencies=data.filter(x=>x.is_active!==false);const u=S.currencies.find(x=>x.code==='USD');if(u)u.rate_to_syp=+S.shop.usd_rate||u.rate_to_syp}
   const L=curRows();
-  $('#v').innerHTML=`${usdPriceCard()}<div class=card><div class=sec-h><b>${ic('dollar',18)} إدارة العملات وأسعار الصرف</b><button class="b s" onclick="currencyForm()">+ إضافة عملة</button></div>
+  $('#v').innerHTML=`${usdPriceCard()}${fxCard()}<div class=card><div class=sec-h><b>${ic('dollar',18)} إدارة العملات وأسعار الصرف</b><button class="b s" onclick="currencyForm()">+ إضافة عملة</button></div>
   <div class=m>سعر الصرف هنا هو قيمة وحدة العملة مقابل ${esc(BCUR())}. العملة الأساسية في الدفاتر ما زالت ${esc(BCUR())}، وفواتير القبض والبيع الحالية تدعم ${esc(BCUR())} والدولار.</div>
   ${error?'<div class="note card bad">تعذّر تحميل جدول العملات. نفّذ ملف التحديث SQL المرفق أولاً.</div>':''}
   ${L.map(c=>`<div class=it><span><b>${esc(c.name)}</b><br><span class=m>${esc(c.code)} · ${c.code==='SYP'?'عملة الأساس':c.code==='USD'?'تُحدّث من سعر الدولار أعلى النظام':'سعر الوحدة بالليرة'}</span></span><span style="text-align:end"><b>${fmt(c.code==='USD'?S.shop.usd_rate:c.rate_to_syp)}</b><br>${c.code==='SYP'?'<span class=m>ثابتة</span>':`<button class="b s" style="padding:5px 9px" onclick="currencyEdit('${esc(c.id||c.code)}')">تعديل</button> ${c.code==='USD'?'':`<button class="b s neg" style="padding:5px 9px" onclick="currencyDisable('${esc(c.id)}')">تعطيل</button>`}`}</span></div>`).join('')}
@@ -4661,6 +4661,30 @@ async function loadThumbs(force){
   const __invT=inv;
   inv=function(){const r=__invT.apply(this,arguments);setTimeout(()=>loadThumbs(),0);return r};
 })();
+
+/* ====== ترحيل فروق سعر الصرف لصندوق الدولار ====== */
+function fxCard(){
+  if(S.role!=='owner')return '';
+  return '<div class="card"><b>فروق سعر الصرف</b><div class="m">تُقارن قيمة الدولار في الدفاتر بسعر الصرف الحالي، وتُرحَّل الفوارق كربح أو خسارة صرف.</div>'+
+    '<button class="b s" style="width:100%;margin-top:8px" onclick="fxRun()">معاينة الفروق وترحيلها</button></div>';
+}
+async function fxRun(){
+  if(S.role!=='owner')return toast('للمالك فقط');
+  const rate=+S.shop.usd_rate;
+  if(!(rate>0))return toast('حدّد سعر الدولار أولاً');
+  const {data,error}=await db.rpc('fx_preview',{p_shop:S.shop.id,p_rate:rate});
+  if(error)return toast(/does not exist|schema cache/i.test(error.message||'')?'شغّل ملف SQL فروق الصرف أولاً':error.message);
+  const p=(data&&data[0])||{usd_balance:0,book_syp:0,target_syp:0,difference:0};
+  const d=+p.difference;
+  if(Math.abs(d)<0.01)return ok('لا توجد فروق صرف',{msg:'رصيد الدولار '+fmt(p.usd_balance)+' $ مُسجَّل بقيمته الحالية، ولا فرق للترحيل.',icon:'wallet',yes:'حسناً',no:'إغلاق'});
+  const kind=d>0?'ربح صرف':'خسارة صرف';
+  const go=await ok('ترحيل فروق سعر الصرف',{msg:'رصيد الدولار: '+fmt(p.usd_balance)+' $\nالقيمة في الدفاتر: '+fmt(p.book_syp)+' ل.س\nالقيمة بالسعر الحالي ('+fmt(rate)+'): '+fmt(p.target_syp)+' ل.س\nالفرق: '+fmt(Math.abs(d))+' ل.س ('+kind+')\n\nهل تريد ترحيل الفرق؟',icon:'alert',yes:'ترحيل',no:'إلغاء'});
+  if(!go)return;
+  const r=await db.rpc('fx_revalue',{p_shop:S.shop.id,p_client:uid(),p_rate:rate});
+  if(r.error)return toast(r.error.message);
+  toast('تم ترحيل فروق الصرف ✓');
+  if(S.tab==='curr')currencyV();
+}
 async function addPart(...args){return runMutationOnce('addPart',()=>_once_addPart(...args))}
 async function _once_addPart(){
   const n=$('#an').value.trim();if(!n)return toast('الاسم مطلوب');
