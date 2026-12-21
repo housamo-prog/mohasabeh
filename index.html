@@ -4666,7 +4666,8 @@ async function loadThumbs(force){
 function fxCard(){
   if(S.role!=='owner')return '';
   return '<div class="card"><b>فروق سعر الصرف</b><div class="m">تُقارن قيمة الدولار في الدفاتر بسعر الصرف الحالي، وتُرحَّل الفوارق كربح أو خسارة صرف.</div>'+
-    '<button class="b s" style="width:100%;margin-top:8px" onclick="fxRun()">معاينة الفروق وترحيلها</button></div>';
+    '<button class="b s" style="width:100%;margin-top:8px" onclick="fxRun()">معاينة الفروق وترحيلها</button>'+
+    '<button class="b s" style="width:100%;margin-top:6px" onclick="fxVoidP()">إلغاء ترحيل سابق</button></div>';
 }
 async function fxRun(){
   if(S.role!=='owner')return toast('للمالك فقط');
@@ -4683,6 +4684,25 @@ async function fxRun(){
   const r=await db.rpc('fx_revalue',{p_shop:S.shop.id,p_client:uid(),p_rate:rate});
   if(r.error)return toast(r.error.message);
   toast('تم ترحيل فروق الصرف ✓');
+  if(S.tab==='curr')currencyV();
+}
+
+/* ====== إلغاء ترحيل فروق الصرف بقيد عكسي ====== */
+async function fxVoidP(){
+  if(S.role!=='owner')return toast('للمالك فقط');
+  const {data,error}=await db.rpc('fx_list',{p_shop:S.shop.id});
+  if(error)return toast(/does not exist|schema cache/i.test(error.message||'')?'شغّل ملف SQL إلغاء فروق الصرف أولاً':error.message);
+  const live=(data||[]).filter(x=>!x.voided);
+  if(!live.length)return toast('لا توجد ترحيلات يمكن إلغاؤها');
+  const f=await dlg({title:'إلغاء ترحيل فروق الصرف',icon:'alert',yes:'متابعة',
+    fields:[{k:'e',label:'اختر الترحيل',val:live[0].entry_id,opts:live.map(x=>[x.entry_id,x.entry_date+' · '+fmt(x.amount)+' ل.س'])}]});
+  if(!f)return;
+  const sel=live.find(x=>x.entry_id===f.e);
+  if(!sel)return;
+  if(!await ok('تأكيد الإلغاء',{msg:'سيُسجَّل قيد عكسي بمبلغ '+fmt(sel.amount)+' ل.س ليلغي أثر الترحيل، ويبقى الترحيل الأصلي ظاهراً مشطوباً. هل تريد المتابعة؟',danger:true,yes:'إلغاء الترحيل',no:'رجوع'}))return;
+  const r=await db.rpc('void_fx_entry',{p_shop:S.shop.id,p_entry:sel.entry_id});
+  if(r.error)return toast(r.error.message);
+  toast('تم إلغاء الترحيل بقيد عكسي ✓');
   if(S.tab==='curr')currencyV();
 }
 async function addPart(...args){return runMutationOnce('addPart',()=>_once_addPart(...args))}
