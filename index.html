@@ -347,7 +347,7 @@ async function partnerChanged(){
   if(S.mode==='buy'&&p){const {data,error}=await db.from('supplier_product_prices').select('partner_id,product_id,currency,unit_price').eq('shop_id',S.shop.id).eq('partner_id',p.id);if(error){toast('تعذر تحميل أسعار هذا المورد: '+error.message);return}S.supplierPrices=(S.supplierPrices||[]).filter(x=>x.partner_id!==p.id).concat(data||[]);recalcCartPrices();}
 }
 const can=k=>S.role=='owner'||(S.perms||[]).includes(k),canAny=ks=>ks.some(can);
-const TABP={sale:['sell'],buy:['purchase'],hist:['sell','invoices','edit_invoices','reports'],debt:['vouchers'],recon:['vouchers','accounts'],vch:['vouchers'],rcv:['vouchers'],rep:['reports'],stock:['stock'],offers:['products','sell','purchase'],stocktake:['stock'],expiry:['stock','products','purchase','sell'],mfg:['mfg'],acc:['accounts'],team:'o',audit:'o',co:'o',bkp:'o',curr:'o',daily:'o',closing:'o',bcast:'o',excel:'o',reps:'o',errs:'o',fin:['reports','accounts'],quotes:['sell','invoices','edit_invoices'],cheques:['vouchers'],pmov:['stock','reports'],stmt:['reports','vouchers','accounts']};
+const TABP={sale:['sell'],buy:['purchase'],hist:['sell','invoices','edit_invoices','reports'],debt:['vouchers'],recon:['vouchers','accounts'],vch:['vouchers'],rcv:['vouchers'],rep:['reports'],stock:['stock'],offers:['products','sell','purchase'],stocktake:['stock'],expiry:['stock','products','purchase','sell'],mfg:['mfg'],acc:['accounts'],team:'o',audit:'o',co:'o',bkp:'o',curr:'o',daily:'o',closing:'o',bcast:'o',excel:'o',reps:'o',errs:'o',fin:['reports','accounts'],ask:['reports','accounts'],quotes:['sell','invoices','edit_invoices'],cheques:['vouchers'],pmov:['stock','reports'],stmt:['reports','vouchers','accounts']};
 const tabOk=k=>{const p=TABP[k];return !p||(p==='o'?S.role=='owner':canAny(p))};
 
 /* ---- أيقونات (Lucide, ISC) ---- */
@@ -543,7 +543,7 @@ function toggleTheme(){const t=isDark()?'light':'dark';document.documentElement.
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',themeSync);
 
 /* ---- التنقل ---- */
-const GROUPS=[['',['home']],['البيع والسندات',['sale','buy','hist','rcv','vch','reps','quotes']],['الديون والشيكات',['debt','cheques','stmt','recon']],['المخزون',['prod','stock','offers','stocktake','expiry','mfg','pmov']],['التقارير والمالية',['rep','fin','acc','curr']],['يومياً',['daily','closing','bcast','excel']],['الإدارة',['team','audit','co','bkp','memo','help']]];
+const GROUPS=[['',['home']],['البيع والسندات',['sale','buy','hist','rcv','vch','reps','quotes']],['الديون والشيكات',['debt','cheques','stmt','recon']],['المخزون',['prod','stock','offers','stocktake','expiry','mfg','pmov']],['التقارير والمالية',['ask','rep','fin','acc','curr']],['يومياً',['daily','closing','bcast','excel']],['الإدارة',['team','audit','co','bkp','memo','help']]];
 const PRI=['home','sale','hist','debt','prod','rep','buy','stock','rcv','help'];
 const priTabs=()=>PRI.filter(tabOk).slice(0,4);
 function drawer(on){document.body.classList.toggle('drw',!!on);const m=$('#bn [data-more]');if(m)m.setAttribute('aria-expanded',!!on);if(on)setTimeout(()=>{const b=$('#side .snav button.on')||$('#side .snav button');b&&b.focus()},120)}
@@ -717,7 +717,7 @@ async function _once_mk(){
 }
 
 /* ---- الهيكل ---- */
-const TABS={home:'الرئيسية',sale:'بيع',buy:'شراء',hist:'الفواتير',prod:'المنتجات',offers:'العروض التجارية',daily:'الحركة اليومية',closing:'إغلاق الصندوق اليومي',errs:'سجل الأخطاء',reps:'المندوبون',quotes:'عروض الأسعار',fin:'القوائم المالية',cheques:'الشيكات',pmov:'كشف حركة المادة',stmt:'كشف الحساب',bcast:'رسائل واتساب جماعية',excel:'تصدير واستيراد Excel',stocktake:'الجرد السنوي',expiry:'صلاحية المنتجات',audit:'سجل العمليات',debt:'الديون',recon:'مطابقة الحسابات',rcv:'القبض والدفع',vch:'السندات',rep:'التقارير',stock:'المخزون',mfg:'التصنيع',acc:'الحسابات',curr:'إدارة العملات',memo:'المفكرة',team:'الفريق',co:'بيانات الشركة',bkp:'النسخ الاحتياطي',help:'الدليل',open:'افتتاحي'};
+const TABS={home:'الرئيسية',sale:'بيع',buy:'شراء',hist:'الفواتير',prod:'المنتجات',offers:'العروض التجارية',daily:'الحركة اليومية',closing:'إغلاق الصندوق اليومي',errs:'سجل الأخطاء',reps:'المندوبون',quotes:'عروض الأسعار',fin:'القوائم المالية',ask:'اسأل البرنامج',cheques:'الشيكات',pmov:'كشف حركة المادة',stmt:'كشف الحساب',bcast:'رسائل واتساب جماعية',excel:'تصدير واستيراد Excel',stocktake:'الجرد السنوي',expiry:'صلاحية المنتجات',audit:'سجل العمليات',debt:'الديون',recon:'مطابقة الحسابات',rcv:'القبض والدفع',vch:'السندات',rep:'التقارير',stock:'المخزون',mfg:'التصنيع',acc:'الحسابات',curr:'إدارة العملات',memo:'المفكرة',team:'الفريق',co:'بيانات الشركة',bkp:'النسخ الاحتياطي',help:'الدليل',open:'افتتاحي'};
 function shell(){
   const exp=new Date(S.shop.subscription_until)<new Date(new Date().toDateString());
   const pri=priTabs();
@@ -741,7 +741,7 @@ function go(k){
   if(S.edit&&k!==S.mode){S.edit=null;S.cart=[]}
   if(k=='sale'||k=='buy'||k=='open'){if(S.mode!==k)S.cart=[];S.mode=k}
   document.querySelectorAll('[data-k]').forEach(b=>{const on=b.dataset.k==k;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});{const m=document.querySelector('#bn [data-more]');if(m)m.classList.toggle('on',!priTabs().includes(k)&&k!='open')}
-  ({home:homeV,sale:inv,buy:inv,hist:histV,team:teamV,stock:stockV,mfg:mfgV,acc:acctV,rcv:rcvV,vch:vchV,bkp:bkpV,co:coV,help:helpV,open:inv,prod:prodV,offers:offersV,stocktake:stocktakeV,expiry:expiryV,recon:reconV,audit:auditV,debt:debtV,rep:repV,curr:currencyV,memo:memoV,daily:dailyV,closing:closeV,reps:repsV,errs:errsV,fin:finV,quotes:quotesV,cheques:chequesV,pmov:pmovV,stmt:stmtTabV,bcast:bcastV,excel:excelV})[k]()
+  ({home:homeV,sale:inv,buy:inv,hist:histV,team:teamV,stock:stockV,mfg:mfgV,acc:acctV,rcv:rcvV,vch:vchV,bkp:bkpV,co:coV,help:helpV,open:inv,prod:prodV,offers:offersV,stocktake:stocktakeV,expiry:expiryV,recon:reconV,audit:auditV,debt:debtV,rep:repV,curr:currencyV,memo:memoV,daily:dailyV,closing:closeV,reps:repsV,errs:errsV,fin:finV,ask:askV,quotes:quotesV,cheques:chequesV,pmov:pmovV,stmt:stmtTabV,bcast:bcastV,excel:excelV})[k]()
 }
 async function setRate(){nav('curr')}
 async function currencyV(){
@@ -1843,6 +1843,103 @@ const GUIDE=[
 <li>البرنامج لا يكتب فوق الفاتورة القديمة، بل يلغيها بقيد عكسي ثم يرحّل الفاتورة الجديدة بنفس الرقم. هذا يحافظ على صحة الدفاتر والتدقيق.</li>
 <li>لذلك تظهر في السجل فاتورة واحدة فعّالة افتراضياً، والملغاة تظهر عند اختيار «ملغاة» من فلتر الحالة.</li>
 <li>لا يمكن تعديل فاتورة لها مرتجعات، ولا فاتورة في فترة مقفلة.</li>
+</ul>`}
+,
+{t:'🧭 خريطة القوائم: أين تجد كل شيء',o:0,h:`<ul>
+<li>من الشريط السفلي: <b>الرئيسية</b> و<b>بيع</b> و<b>الفواتير</b> و<b>الديون</b> (للمالك)، أو <b>المنتجات</b> (للكاشير).</li>
+<li>زر <b>المزيد</b> يفتح القائمة الكاملة مقسّمة إلى: البيع والسندات، والديون والشيكات، والمخزون، والتقارير والمالية، واليوم، والإدارة.</li>
+<li>التبويبات التي لا تراها غير مسموحة لصلاحيتك. اطلب من المالك إضافة الصلاحية إن احتجتها.</li>
+</ul>`},
+{t:'📑 عروض الأسعار',o:0,h:`<ul>
+<li><b>إنشاء عرض:</b> من شاشة <b>بيع</b> أضف المواد إلى السلة، ثم اضغط <b>حفظ كعرض سعر</b> (يظهر بجانب زر البيع).</li>
+<li><b>العرض لا يحجز مخزوناً ولا يسجّل قيداً</b> ولا يؤثر على الصندوق أو الديون.</li>
+<li><b>المتابعة:</b> المزيد ← البيع والسندات ← <b>عروض الأسعار</b>. تظهر كل العروض مع حالتها: مفتوح، أو تم تحويله إلى بيع، أو ملغى.</li>
+<li><b>طباعة:</b> زر <b>طباعة</b> بجانب العرض يطبع جدول المواد والكميات والأسعار مع عبارة «عرض سعر غير ملزم» وتاريخ الصلاحية.</li>
+<li><b>تحويل إلى بيع:</b> عند موافقة الزبون اضغط <b>تحويل إلى بيع</b>، واختر الطرف وطريقة الدفع (نقدي أو آجل). تُنشأ فاتورة بيع حقيقية، ويصبح العرض «تم تحويله» ولا يُحوَّل مرة أخرى.</li>
+<li><b>إلغاء:</b> يلغي العرض المفتوح فقط.</li>
+</ul>`},
+{t:'📊 القوائم المالية (للمالك والمحاسب)',o:1,h:`<ul>
+<li>المزيد ← التقارير والمالية ← <b>القوائم المالية</b>.</li>
+<li><b>قائمة الدخل:</b> اختر فترة (من - إلى). تعرض الإيرادات وتفصيلها لكل حساب، والمصروفات، وصافي الربح أو الخسارة.</li>
+<li><b>المركز المالي:</b> اختر تاريخاً. يعرض الأصول والخصوم وحقوق الملكية، مع أرباح الفترات المتراكمة. سطر التحقق أسفله أخضر إذا كانت الأصول تساوي الخصوم وحقوق الملكية، وأحمر إن وُجد فرق يحتاج مراجعة.</li>
+<li>زر <b>طباعة</b> لكل قائمة.</li>
+<li><b>مهم:</b> القوائم تصنّف الحسابات حسب أول رقم في رمزها: 1 أصول، 2 خصوم، 3 حقوق ملكية، 4 إيرادات، 5 مصروفات. أي حساب برمز مخالف لا يظهر في المكان الصحيح.</li>
+</ul>`},
+{t:'❓ اسأل البرنامج: أسئلة سريعة بجواب مباشر',o:1,h:`<ul>
+<li>المزيد ← التقارير والمالية ← <b>اسأل البرنامج</b>.</li>
+<li><b>ما أكثر الأصناف ربحاً هذا الشهر؟</b> أعلى خمسة أصناف ربحاً من بداية الشهر حتى اليوم.</li>
+<li><b>من الزبائن المتأخرون في السداد؟</b> أعلى خمسة زبائن عليهم دين أقدم من 30 يوماً.</li>
+<li><b>ما الأصناف الراكدة؟</b> الأصناف التي لم تُبع منذ 90 يوماً.</li>
+<li><b>كم رصيد الصناديق الآن؟</b> كل صندوق، والدولار مع مكافئه بالليرة.</li>
+<li><b>كم ربحنا أو خسرنا هذا الشهر؟</b> الإيرادات والمصروفات وصافي النتيجة.</li>
+<li><b>رصيد زبون أو مورد:</b> اختر الطرف، فيعرض البرنامج هل الرصيد <b>لنا</b> (مدين لنا) أو <b>علينا</b> (دائن لهم)، وبالليرة.</li>
+<li><b>كشف حساب زبون أو مورد:</b> اختر الطرف، فيفتح صفحته مع كشفه الكامل.</li>
+</ul>`},
+{t:'🔍 كشف حركة المادة',o:0,h:`<ul>
+<li>المزيد ← المخزون ← <b>كشف حركة المادة</b>.</li>
+<li>اختر المادة والفترة، فيعرض كل حركة: الوارد والصادر، والرصيد بعد كل حركة، والكلفة.</li>
+<li>سطر <b>تغيّرت الكلفة</b> يبيّن الكلفة قبل التغيير وبعده. سجل تغيّر الكلفة يبدأ من تفعيل هذه الميزة، فلا تظهر تغيّرات سابقة له.</li>
+<li>زر <b>طباعة</b> يطبع الكشف كاملاً.</li>
+</ul>`},
+{t:'🖼️ صورة المادة',o:0,h:`<ul>
+<li>من <b>المنتجات</b> افتح المادة واضغط <b>تعديل</b>.</li>
+<li>في أعلى الشاشة بطاقة <b>صورة المادة</b>: اختر صورة من الجوال ثم <b>حفظ الصورة</b>. تُصغَّر تلقائياً.</li>
+<li><b>إزالة الصورة</b> تحذفها.</li>
+<li>تظهر مصغّرة صغيرة بدل الدائرة الملونة في شاشة <b>البيع</b> ونتائج البحث.</li>
+</ul>`},
+{t:'🏷️ هوية المحل واسم العملة الأساسية',o:1,h:`<ul>
+<li>المزيد ← الإدارة ← <b>بيانات الشركة</b>.</li>
+<li><b>هوية المحل:</b> اختر لوناً وارفع شعاراً. يظهران أعلى الفواتير والوصولات والتقارير المطبوعة. الشعار الأفضل بخلفية شفافة (PNG).</li>
+<li><b>اسم العملة الأساسية:</b> يظهر في الفواتير والكشوف والتقارير بدل «ل.س». الرمز الداخلي للعملة لا يتغير، فلا تتأثر الحسابات.</li>
+<li><b>صيغ التفقيط:</b> اكتب المفرد والمثنى والجمع مفصولة بـ | (مثل: درهم|درهمان|دراهم) لتظهر المبالغ بالحروف بالصيغة الصحيحة.</li>
+</ul>`},
+{t:'🖨️ نوع الورق للطباعة',o:1,h:`<ul>
+<li>المزيد ← الإدارة ← <b>بيانات الشركة</b> ← <b>نوع الورق للطباعة</b>.</li>
+<li>اختر <b>A4</b> للطابعة العادية، أو <b>حراري 80 ملم</b> أو <b>حراري 58 ملم</b> للطابعة الحرارية.</li>
+<li>الاختيار يُحفظ على هذا الجهاز، والإيصالات تُطبع بعرض الورق المختار، والكشوف والتقارير تبقى على A4.</li>
+</ul>`},
+{t:'💸 الحسم على رصيد الزبون أو المورد',o:0,h:`<ul>
+<li>افتح الزبون أو المورد من <b>الديون</b> (أو من صفحة الطرف).</li>
+<li><b>حسم للزبون</b>: يخفّض دينه بمبلغ تمنحه إياه دون دفع نقدي. يُسجَّل كمصروف حسم ممنوح.</li>
+<li><b>حسم من المورد</b>: يخفّض ما نحن مدينون له. يُسجَّل كإيراد حسم مكتسب.</li>
+<li>الحسم <b>لا يدخل الصندوق</b>، ولا يمكن أن يتجاوز الرصيد القائم.</li>
+<li>الحسم يُدخل بالليرة أو بالدولار (يُحوَّل إلى الليرة بسعر الصرف الحالي).</li>
+<li><b>إلغاء حسم</b>: يلغي حسماً سابقاً بقيد عكسي، ويبقى الحسم الأصلي ظاهراً في السجل.</li>
+</ul>`},
+{t:'💱 فروق سعر الصرف للدولار',o:1,h:`<ul>
+<li>المزيد ← التقارير والمالية ← <b>إدارة العملات وأسعار الصرف</b>، ثم البطاقة <b>فروق سعر الصرف</b> (للمالك).</li>
+<li>زر <b>معاينة الفروق وترحيلها</b> يعرض رصيد الدولار (يطابق الشريط العلوي)، وقيمته في الدفاتر، وقيمته بالسعر الحالي، والفرق.</li>
+<li>إن وافقت يُسجَّل <b>قيد واحد</b> بالفرق: ربح صرف إن زادت القيمة، وخسارة إن نقصت. لا يتكرر لأن كل ترحيل يقارن بالدفاتر.</li>
+<li>لا يُسمح بترحيلين فعّالين في اليوم نفسه. إن أردت ترحيلاً جديداً فألغِ السابق أولاً.</li>
+<li><b>إلغاء ترحيل سابق</b> يلغيه بقيد عكسي.</li>
+</ul>`},
+{t:'🧾 الشيكات: التفاصيل الكاملة',o:0,h:`<ul>
+<li>المزيد ← الديون والشيكات ← <b>الشيكات</b>.</li>
+<li><b>إضافة شيك</b>: اختر النوع (وارد من زبون أو صادر لمورد) والطرف والمبلغ والعملة وتاريخ الاستحقاق ورقم الشيك والمصرف.</li>
+<li><b>الشيك المعلّق لا يغيّر أي رصيد</b>. عند الصرف يُرحَّل كسند قبض أو دفع.</li>
+<li><b>صرف الشيك</b>: اختر تاريخ الصرف من الحقل بجانب الزر (لا يُقبل تاريخ مستقبلي).</li>
+<li><b>إرجاع الشيك</b>: يسجّله مرتجعاً بدون أي قيد.</li>
+<li><b>تذكير واتساب</b>: يفتح رسالة جاهزة للطرف فيها رقم الشيك والمبلغ وتاريخ الاستحقاق. تضغط الإرسال بنفسك.</li>
+<li>أعلى الشاشة تنبيه للشيكات المتأخرة والقريبة الاستحقاق.</li>
+</ul>`},
+{t:'🏭 تعديل وصفة التصنيع',o:0,h:`<ul>
+<li>المزيد ← المخزون ← <b>التصنيع</b>، وانزل إلى بطاقة <b>وصفة تصنيع</b>.</li>
+<li>اختر المنتج الجاهز من القائمة الأولى فتظهر مكوّناته المحفوظة. قسم التنفيذ في الأعلى يتبع المنتج نفسه.</li>
+<li><b>لتغيير كمية مكوّن</b>: اضغط <b>تعديل</b> بجانبه، فينتقل إلى الحقول، غيّر الكمية، ثم <b>+ مكوّن</b>.</li>
+<li><b>لحذف مكوّن</b>: اضغط ✕.</li>
+<li><b>حفظ الوصفة</b>: يستبدل الوصفة كاملة بما يظهر في القائمة. لا يمكن حفظ وصفة فارغة.</li>
+<li>التعديل يؤثر على الإنتاج القادم فقط، ولا يغيّر الإنتاج السابق.</li>
+</ul>`},
+{t:'🏠 الشاشة الرئيسية: البطاقات',o:0,h:`<ul>
+<li><b>يحتاج انتباهك</b>: مواد وصلت حد النفاذ، وشيكات مستحقة، وزبائن عليهم دين، وتظهر حسب صلاحيتك.</li>
+<li><b>نظرة سريعة</b> (للمالك ومن لديه التقارير): مبيعات اليوم ومبيعات أمس ونسبة التغيّر، وأكثر ثلاثة أصناف مبيعاً هذا الأسبوع.</li>
+<li><b>الخطوة التالية</b> (للمالك): تقترح أول خطوتين ناقصتين في إعداد المحل، وتختفي حين يكتمل الإعداد.</li>
+<li>كل سطر في البطاقات يفتح الشاشة المعنية مباشرة.</li>
+</ul>`},
+{t:'🧾 سجل الأخطاء (للمالك)',o:1,h:`<ul>
+<li>يسجّل البرنامج الأخطاء التي تحدث، لتشخيص الأعطال بسرعة.</li>
+<li>لإظهاره في قائمة الإدارة: المزيد ← الإدارة ← <b>بيانات الشركة</b> ← <b>سجل الأخطاء</b>، ثم ضع علامة على <b>إظهار سجل الأخطاء</b>.</li>
+<li>الإخفاء لا يحذف الأخطاء المسجّلة. الاختيار يُحفظ على هذا الجهاز.</li>
 </ul>`}
 ];
 
@@ -4705,6 +4802,106 @@ async function fxVoidP(){
   toast('تم إلغاء الترحيل بقيد عكسي ✓');
   if(S.tab==='curr')currencyV();
 }
+
+/* ====== اسأل البرنامج: أسئلة محددة من تقارير مفحوصة ====== */
+function askMonth(){const t=today();return {from:t.slice(0,8)+'01',to:t}}
+async function askV(){
+  $('#v').innerHTML=`<div class=card><b>اسأل البرنامج</b>
+    <div class=m>اختر سؤالاً. كل إجابة تأتي من التقارير المحاسبية نفسها، وتذكر المصدر والفترة.</div>
+    <div style="display:grid;gap:8px;margin-top:10px">
+      <button class=b onclick="askRun('top')">ما أكثر الأصناف ربحاً هذا الشهر؟</button>
+      <button class="b s" onclick="askRun('late')">من الزبائن المتأخرون في السداد؟</button>
+      <button class="b s" onclick="askRun('slow')">ما الأصناف الراكدة (لم تُبع منذ 90 يوماً)؟</button>
+      <button class="b s" onclick="askRun('cash')">كم رصيد الصناديق الآن؟</button>
+      <button class="b s" onclick="askRun('pl')">كم ربحنا أو خسرنا هذا الشهر؟</button>
+      <button class="b s" onclick="askBalancePick()">رصيد زبون أو مورد</button>
+      <button class="b s" onclick="askPick('customer')">كشف حساب زبون</button>
+      <button class="b s" onclick="askPick('supplier')">كشف حساب مورد</button>
+    </div></div>
+    <div class=card id=askout><div class=m>اختر سؤالاً لعرض الإجابة</div></div>`;
+}
+async function askRun(k){
+  const out=document.getElementById('askout');if(!out)return;
+  out.innerHTML=skl(2);
+  const M=askMonth();
+  try{
+    if(k==='top'){
+      const {data,error}=await db.rpc('profit_by_item',{p_shop:S.shop.id,p_from:M.from,p_to:M.to});
+      if(error)throw error;
+      const rows=(data||[]).map(x=>({n:x.name||'صنف',p:+x.profit||0,r:+x.revenue||0})).sort((a,b)=>b.p-a.p).slice(0,5);
+      out.innerHTML='<b>أكثر الأصناف ربحاً</b><div class=m>المصدر: تقرير الأرباح حسب الصنف · من '+M.from+' إلى '+M.to+'</div>'+
+        (rows.length?rows.map((x,i)=>'<div class=it><span>'+(i+1)+'. '+esc(x.n)+'</span><b>'+fmt(x.p)+' ل.س</b></div>').join(''):'<div class=empty>لا توجد مبيعات في هذه الفترة</div>');
+      return;
+    }
+    if(k==='late'){
+      const {data,error}=await db.rpc('debt_aging',{p_shop:S.shop.id,p_side:'rc'});
+      if(error)throw error;
+      const rows=(data||[]).map(x=>({n:x.name,late:(+x.b31||0)+(+x.b61||0)+(+x.b91||0)})).filter(x=>x.late>0).sort((a,b)=>b.late-a.late).slice(0,5);
+      out.innerHTML='<b>الزبائن المتأخرون في السداد</b><div class=m>المصدر: أعمار الديون · المتأخر = أكثر من 30 يوماً · بتاريخ '+today()+'</div>'+
+        (rows.length?rows.map((x,i)=>'<div class=it><span>'+(i+1)+'. '+esc(x.n)+'</span><b>'+fmt(x.late)+' ل.س</b></div>').join(''):'<div class=empty>لا يوجد زبون متأخر</div>');
+      return;
+    }
+    if(k==='slow'){
+      const {data,error}=await db.rpc('slow_items',{p_shop:S.shop.id,p_days:90});
+      if(error)throw error;
+      const rows=(data||[]).slice(0,8);
+      out.innerHTML='<b>الأصناف الراكدة</b><div class=m>المصدر: الأصناف الراكدة · لم تُبع منذ 90 يوماً</div>'+
+        (rows.length?rows.map(x=>'<div class=it><span>'+esc(x.name||'صنف')+'<br><span class=m>المخزون: '+fmt(x.stock_qty)+'</span></span><span class=m>'+(x.last_sale?'آخر بيع: '+x.last_sale:'لم يُبع')+'</span></div>').join(''):'<div class=empty>لا توجد أصناف راكدة</div>');
+      return;
+    }
+    if(k==='cash'){
+      const {data,error}=await db.rpc('cash_summary',{p_shop:S.shop.id});
+      if(error)throw error;
+      const boxes=(data||[]).filter(x=>x.name);
+      out.innerHTML='<b>أرصدة الصناديق الآن</b><div class=m>المصدر: رصيد الصناديق · بتاريخ '+today()+'</div>'+
+        (boxes.length?boxes.map(x=>{const usd=x.sys_code=='1011';return '<div class=it><span>'+esc(x.name)+'</span><b>'+(usd?fmt(x.usd)+' $ <span class=m>('+fmt(x.base)+' ل.س)</span>':fmt(x.base)+' ل.س')+'</b></div>'}).join(''):'<div class=empty>لا توجد صناديق</div>');
+      return;
+    }
+    if(k==='pl'){
+      const {data,error}=await db.rpc('fin_income_statement',{p_shop:S.shop.id,p_from:M.from,p_to:M.to});
+      if(error)throw error;
+      const net=+data.net_profit||0;
+      out.innerHTML='<b>الربح أو الخسارة هذا الشهر</b><div class=m>المصدر: قائمة الدخل · من '+M.from+' إلى '+M.to+'</div>'+
+        '<div class=it><span>إجمالي الإيرادات</span><b>'+fmt(data.total_revenue)+' ل.س</b></div>'+
+        '<div class=it><span>إجمالي المصروفات</span><b>'+fmt(data.total_expense)+' ل.س</b></div>'+
+        '<div class=it><span>'+(net>=0?'صافي الربح':'صافي الخسارة')+'</span><b class="'+(net<0?'neg':'')+'">'+fmt(Math.abs(net))+' ل.س</b></div>'+
+        '<button class="b s" style="width:100%;margin-top:8px" onclick="nav(\'fin\')">فتح القوائم المالية كاملة</button>';
+      return;
+    }
+  }catch(e){
+    out.innerHTML='<div class=m>تعذّر الحصول على الإجابة: '+esc(e.message||'خطأ غير معروف')+'</div>';
+  }
+}
+async function askPick(side){
+  const list=(S.parts||[]).filter(p=>side=='customer'?p.kind!='supplier':p.kind!='customer');
+  if(!list.length)return toast(side=='customer'?'لا يوجد زبائن مسجّلون':'لا يوجد موردون مسجّلون');
+  const f=await dlg({title:side=='customer'?'كشف حساب زبون':'كشف حساب مورد',icon:'users',yes:'عرض الكشف',
+    fields:[{k:'p',label:'اختر الطرف',val:list[0].id,opts:list.map(p=>[p.id,p.name])}]});
+  if(!f)return;
+  partnerV(f.p);
+}
+
+/* ====== رصيد طرف معيّن: لنا أم علينا ====== */
+async function askBalancePick(){
+  const list=(S.parts||[]);
+  if(!list.length)return toast('لا يوجد أطراف مسجّلة');
+  const f=await dlg({title:'رصيد زبون أو مورد',icon:'users',yes:'عرض الرصيد',
+    fields:[{k:'p',label:'اختر الطرف',val:list[0].id,opts:list.map(p=>[p.id,p.name])}]});
+  if(!f)return;
+  const out=document.getElementById('askout');if(!out)return;
+  out.innerHTML=skl(1);
+  const {data,error}=await db.from('partner_balances').select('receivable,payable').eq('id',f.p).maybeSingle();
+  if(error)return out.innerHTML='<div class=m>تعذّر جلب الرصيد: '+esc(error.message)+'</div>';
+  const p=(S.parts||[]).find(x=>x.id==f.p)||{};
+  const rec=+((data&&data.receivable)||0), pay=+((data&&data.payable)||0);
+  const net=Math.round((rec-pay)*100)/100;
+  let line;
+  if(Math.abs(net)<0.01) line='<div class="it"><span>الرصيد</span><b>صفر، لا دين لنا ولا علينا</b></div>';
+  else if(net>0) line='<div class="it"><span>لنا عنده (مدين لنا)</span><b>'+fmt(net)+' ل.س</b></div>';
+  else line='<div class="it"><span>علينا له (دائن)</span><b>'+fmt(-net)+' ل.س</b></div>';
+  out.innerHTML='<b>رصيد '+esc(p.name||'الطرف')+'</b><div class=m>المصدر: أرصدة الأطراف · بتاريخ '+today()+' · بالليرة السورية</div>'+line+
+    '<button class="b s" style="width:100%;margin-top:8px" onclick="partnerV(\''+f.p+'\')">فتح كشف الحساب كاملاً</button>';
+}
 async function addPart(...args){return runMutationOnce('addPart',()=>_once_addPart(...args))}
 async function _once_addPart(){
   const n=$('#an').value.trim();if(!n)return toast('الاسم مطلوب');
@@ -5431,6 +5628,10 @@ function mpChanged(){
   if(rp&&mp&&[...rp.options].some(o=>o.value==mp.value))rp.value=mp.value;
   mfgPrev();rcpLoad();
 }
+</script>
+
+<script>
+(function(){ ICO.ask=ICO.rep; })();
 </script>
 </body>
 </html>
