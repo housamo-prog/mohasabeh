@@ -1843,103 +1843,12 @@ const GUIDE=[
 <li>البرنامج لا يكتب فوق الفاتورة القديمة، بل يلغيها بقيد عكسي ثم يرحّل الفاتورة الجديدة بنفس الرقم. هذا يحافظ على صحة الدفاتر والتدقيق.</li>
 <li>لذلك تظهر في السجل فاتورة واحدة فعّالة افتراضياً، والملغاة تظهر عند اختيار «ملغاة» من فلتر الحالة.</li>
 <li>لا يمكن تعديل فاتورة لها مرتجعات، ولا فاتورة في فترة مقفلة.</li>
-</ul>`}
-,
-{t:'🧭 خريطة القوائم: أين تجد كل شيء',o:0,h:`<ul>
-<li>من الشريط السفلي: <b>الرئيسية</b> و<b>بيع</b> و<b>الفواتير</b> و<b>الديون</b> (للمالك)، أو <b>المنتجات</b> (للكاشير).</li>
-<li>زر <b>المزيد</b> يفتح القائمة الكاملة مقسّمة إلى: البيع والسندات، والديون والشيكات، والمخزون، والتقارير والمالية، واليوم، والإدارة.</li>
-<li>التبويبات التي لا تراها غير مسموحة لصلاحيتك. اطلب من المالك إضافة الصلاحية إن احتجتها.</li>
 </ul>`},
-{t:'📑 عروض الأسعار',o:0,h:`<ul>
-<li><b>إنشاء عرض:</b> من شاشة <b>بيع</b> أضف المواد إلى السلة، ثم اضغط <b>حفظ كعرض سعر</b> (يظهر بجانب زر البيع).</li>
-<li><b>العرض لا يحجز مخزوناً ولا يسجّل قيداً</b> ولا يؤثر على الصندوق أو الديون.</li>
-<li><b>المتابعة:</b> المزيد ← البيع والسندات ← <b>عروض الأسعار</b>. تظهر كل العروض مع حالتها: مفتوح، أو تم تحويله إلى بيع، أو ملغى.</li>
-<li><b>طباعة:</b> زر <b>طباعة</b> بجانب العرض يطبع جدول المواد والكميات والأسعار مع عبارة «عرض سعر غير ملزم» وتاريخ الصلاحية.</li>
-<li><b>تحويل إلى بيع:</b> عند موافقة الزبون اضغط <b>تحويل إلى بيع</b>، واختر الطرف وطريقة الدفع (نقدي أو آجل). تُنشأ فاتورة بيع حقيقية، ويصبح العرض «تم تحويله» ولا يُحوَّل مرة أخرى.</li>
-<li><b>إلغاء:</b> يلغي العرض المفتوح فقط.</li>
-</ul>`},
-{t:'📊 القوائم المالية (للمالك والمحاسب)',o:1,h:`<ul>
-<li>المزيد ← التقارير والمالية ← <b>القوائم المالية</b>.</li>
-<li><b>قائمة الدخل:</b> اختر فترة (من - إلى). تعرض الإيرادات وتفصيلها لكل حساب، والمصروفات، وصافي الربح أو الخسارة.</li>
-<li><b>المركز المالي:</b> اختر تاريخاً. يعرض الأصول والخصوم وحقوق الملكية، مع أرباح الفترات المتراكمة. سطر التحقق أسفله أخضر إذا كانت الأصول تساوي الخصوم وحقوق الملكية، وأحمر إن وُجد فرق يحتاج مراجعة.</li>
-<li>زر <b>طباعة</b> لكل قائمة.</li>
-<li><b>مهم:</b> القوائم تصنّف الحسابات حسب أول رقم في رمزها: 1 أصول، 2 خصوم، 3 حقوق ملكية، 4 إيرادات، 5 مصروفات. أي حساب برمز مخالف لا يظهر في المكان الصحيح.</li>
-</ul>`},
-{t:'❓ اسأل البرنامج: أسئلة سريعة بجواب مباشر',o:1,h:`<ul>
-<li>المزيد ← التقارير والمالية ← <b>اسأل البرنامج</b>.</li>
-<li><b>ما أكثر الأصناف ربحاً هذا الشهر؟</b> أعلى خمسة أصناف ربحاً من بداية الشهر حتى اليوم.</li>
-<li><b>من الزبائن المتأخرون في السداد؟</b> أعلى خمسة زبائن عليهم دين أقدم من 30 يوماً.</li>
-<li><b>ما الأصناف الراكدة؟</b> الأصناف التي لم تُبع منذ 90 يوماً.</li>
-<li><b>كم رصيد الصناديق الآن؟</b> كل صندوق، والدولار مع مكافئه بالليرة.</li>
-<li><b>كم ربحنا أو خسرنا هذا الشهر؟</b> الإيرادات والمصروفات وصافي النتيجة.</li>
-<li><b>رصيد زبون أو مورد:</b> اختر الطرف، فيعرض البرنامج هل الرصيد <b>لنا</b> (مدين لنا) أو <b>علينا</b> (دائن لهم)، وبالليرة.</li>
-<li><b>كشف حساب زبون أو مورد:</b> اختر الطرف، فيفتح صفحته مع كشفه الكامل.</li>
-</ul>`},
-{t:'🔍 كشف حركة المادة',o:0,h:`<ul>
-<li>المزيد ← المخزون ← <b>كشف حركة المادة</b>.</li>
-<li>اختر المادة والفترة، فيعرض كل حركة: الوارد والصادر، والرصيد بعد كل حركة، والكلفة.</li>
-<li>سطر <b>تغيّرت الكلفة</b> يبيّن الكلفة قبل التغيير وبعده. سجل تغيّر الكلفة يبدأ من تفعيل هذه الميزة، فلا تظهر تغيّرات سابقة له.</li>
-<li>زر <b>طباعة</b> يطبع الكشف كاملاً.</li>
-</ul>`},
-{t:'🖼️ صورة المادة',o:0,h:`<ul>
-<li>من <b>المنتجات</b> افتح المادة واضغط <b>تعديل</b>.</li>
-<li>في أعلى الشاشة بطاقة <b>صورة المادة</b>: اختر صورة من الجوال ثم <b>حفظ الصورة</b>. تُصغَّر تلقائياً.</li>
-<li><b>إزالة الصورة</b> تحذفها.</li>
-<li>تظهر مصغّرة صغيرة بدل الدائرة الملونة في شاشة <b>البيع</b> ونتائج البحث.</li>
-</ul>`},
-{t:'🏷️ هوية المحل واسم العملة الأساسية',o:1,h:`<ul>
-<li>المزيد ← الإدارة ← <b>بيانات الشركة</b>.</li>
-<li><b>هوية المحل:</b> اختر لوناً وارفع شعاراً. يظهران أعلى الفواتير والوصولات والتقارير المطبوعة. الشعار الأفضل بخلفية شفافة (PNG).</li>
-<li><b>اسم العملة الأساسية:</b> يظهر في الفواتير والكشوف والتقارير بدل «ل.س». الرمز الداخلي للعملة لا يتغير، فلا تتأثر الحسابات.</li>
-<li><b>صيغ التفقيط:</b> اكتب المفرد والمثنى والجمع مفصولة بـ | (مثل: درهم|درهمان|دراهم) لتظهر المبالغ بالحروف بالصيغة الصحيحة.</li>
-</ul>`},
-{t:'🖨️ نوع الورق للطباعة',o:1,h:`<ul>
-<li>المزيد ← الإدارة ← <b>بيانات الشركة</b> ← <b>نوع الورق للطباعة</b>.</li>
-<li>اختر <b>A4</b> للطابعة العادية، أو <b>حراري 80 ملم</b> أو <b>حراري 58 ملم</b> للطابعة الحرارية.</li>
-<li>الاختيار يُحفظ على هذا الجهاز، والإيصالات تُطبع بعرض الورق المختار، والكشوف والتقارير تبقى على A4.</li>
-</ul>`},
-{t:'💸 الحسم على رصيد الزبون أو المورد',o:0,h:`<ul>
-<li>افتح الزبون أو المورد من <b>الديون</b> (أو من صفحة الطرف).</li>
-<li><b>حسم للزبون</b>: يخفّض دينه بمبلغ تمنحه إياه دون دفع نقدي. يُسجَّل كمصروف حسم ممنوح.</li>
-<li><b>حسم من المورد</b>: يخفّض ما نحن مدينون له. يُسجَّل كإيراد حسم مكتسب.</li>
-<li>الحسم <b>لا يدخل الصندوق</b>، ولا يمكن أن يتجاوز الرصيد القائم.</li>
-<li>الحسم يُدخل بالليرة أو بالدولار (يُحوَّل إلى الليرة بسعر الصرف الحالي).</li>
-<li><b>إلغاء حسم</b>: يلغي حسماً سابقاً بقيد عكسي، ويبقى الحسم الأصلي ظاهراً في السجل.</li>
-</ul>`},
-{t:'💱 فروق سعر الصرف للدولار',o:1,h:`<ul>
-<li>المزيد ← التقارير والمالية ← <b>إدارة العملات وأسعار الصرف</b>، ثم البطاقة <b>فروق سعر الصرف</b> (للمالك).</li>
-<li>زر <b>معاينة الفروق وترحيلها</b> يعرض رصيد الدولار (يطابق الشريط العلوي)، وقيمته في الدفاتر، وقيمته بالسعر الحالي، والفرق.</li>
-<li>إن وافقت يُسجَّل <b>قيد واحد</b> بالفرق: ربح صرف إن زادت القيمة، وخسارة إن نقصت. لا يتكرر لأن كل ترحيل يقارن بالدفاتر.</li>
-<li>لا يُسمح بترحيلين فعّالين في اليوم نفسه. إن أردت ترحيلاً جديداً فألغِ السابق أولاً.</li>
-<li><b>إلغاء ترحيل سابق</b> يلغيه بقيد عكسي.</li>
-</ul>`},
-{t:'🧾 الشيكات: التفاصيل الكاملة',o:0,h:`<ul>
-<li>المزيد ← الديون والشيكات ← <b>الشيكات</b>.</li>
-<li><b>إضافة شيك</b>: اختر النوع (وارد من زبون أو صادر لمورد) والطرف والمبلغ والعملة وتاريخ الاستحقاق ورقم الشيك والمصرف.</li>
-<li><b>الشيك المعلّق لا يغيّر أي رصيد</b>. عند الصرف يُرحَّل كسند قبض أو دفع.</li>
-<li><b>صرف الشيك</b>: اختر تاريخ الصرف من الحقل بجانب الزر (لا يُقبل تاريخ مستقبلي).</li>
-<li><b>إرجاع الشيك</b>: يسجّله مرتجعاً بدون أي قيد.</li>
-<li><b>تذكير واتساب</b>: يفتح رسالة جاهزة للطرف فيها رقم الشيك والمبلغ وتاريخ الاستحقاق. تضغط الإرسال بنفسك.</li>
-<li>أعلى الشاشة تنبيه للشيكات المتأخرة والقريبة الاستحقاق.</li>
-</ul>`},
-{t:'🏭 تعديل وصفة التصنيع',o:0,h:`<ul>
-<li>المزيد ← المخزون ← <b>التصنيع</b>، وانزل إلى بطاقة <b>وصفة تصنيع</b>.</li>
-<li>اختر المنتج الجاهز من القائمة الأولى فتظهر مكوّناته المحفوظة. قسم التنفيذ في الأعلى يتبع المنتج نفسه.</li>
-<li><b>لتغيير كمية مكوّن</b>: اضغط <b>تعديل</b> بجانبه، فينتقل إلى الحقول، غيّر الكمية، ثم <b>+ مكوّن</b>.</li>
-<li><b>لحذف مكوّن</b>: اضغط ✕.</li>
-<li><b>حفظ الوصفة</b>: يستبدل الوصفة كاملة بما يظهر في القائمة. لا يمكن حفظ وصفة فارغة.</li>
-<li>التعديل يؤثر على الإنتاج القادم فقط، ولا يغيّر الإنتاج السابق.</li>
-</ul>`},
-{t:'🏠 الشاشة الرئيسية: البطاقات',o:0,h:`<ul>
-<li><b>يحتاج انتباهك</b>: مواد وصلت حد النفاذ، وشيكات مستحقة، وزبائن عليهم دين، وتظهر حسب صلاحيتك.</li>
-<li><b>نظرة سريعة</b> (للمالك ومن لديه التقارير): مبيعات اليوم ومبيعات أمس ونسبة التغيّر، وأكثر ثلاثة أصناف مبيعاً هذا الأسبوع.</li>
-<li><b>الخطوة التالية</b> (للمالك): تقترح أول خطوتين ناقصتين في إعداد المحل، وتختفي حين يكتمل الإعداد.</li>
-<li>كل سطر في البطاقات يفتح الشاشة المعنية مباشرة.</li>
-</ul>`},
-{t:'🧾 سجل الأخطاء (للمالك)',o:1,h:`<ul>
-<li>يسجّل البرنامج الأخطاء التي تحدث، لتشخيص الأعطال بسرعة.</li>
-<li>لإظهاره في قائمة الإدارة: المزيد ← الإدارة ← <b>بيانات الشركة</b> ← <b>سجل الأخطاء</b>، ثم ضع علامة على <b>إظهار سجل الأخطاء</b>.</li>
-<li>الإخفاء لا يحذف الأخطاء المسجّلة. الاختيار يُحفظ على هذا الجهاز.</li>
+{t:'📤 تقرير اليوم عبر واتساب (للمالك)',o:1,h:`<ul>
+<li>في أسفل <b>الرئيسية</b> بطاقة <b>تقرير اليوم عبر واتساب</b>.</li>
+<li>اكتب رقم المستلم، ثم <b>تجهيز التقرير</b>، وراجع النص، ثم <b>فتح واتساب للإرسال</b> واضغط الإرسال في واتساب.</li>
+<li>الإرسال ليس تلقائياً. بعد السادسة مساءً تتلوّن البطاقة لتذكّرك.</li>
+<li>الأرقام حتى لحظة التجهيز، والرقم يُحفظ على هذا الجهاز.</li>
 </ul>`}
 ];
 
@@ -4815,6 +4724,7 @@ async function askV(){
       <button class="b s" onclick="askRun('cash')">كم رصيد الصناديق الآن؟</button>
       <button class="b s" onclick="askRun('pl')">كم ربحنا أو خسرنا هذا الشهر؟</button>
       <button class="b s" onclick="askBalancePick()">رصيد زبون أو مورد</button>
+      <button class="b" onclick="voiceStart()">🎙️ أمر صوتي</button>
       <button class="b s" onclick="askPick('customer')">كشف حساب زبون</button>
       <button class="b s" onclick="askPick('supplier')">كشف حساب مورد</button>
     </div></div>
@@ -4901,6 +4811,128 @@ async function askBalancePick(){
   else line='<div class="it"><span>علينا له (دائن)</span><b>'+fmt(-net)+' ل.س</b></div>';
   out.innerHTML='<b>رصيد '+esc(p.name||'الطرف')+'</b><div class=m>المصدر: أرصدة الأطراف · بتاريخ '+today()+' · بالليرة السورية</div>'+line+
     '<button class="b s" style="width:100%;margin-top:8px" onclick="partnerV(\''+f.p+'\')">فتح كشف الحساب كاملاً</button>';
+}
+
+/* ====== الأوامر الصوتية: استعلام، وقبض ودفع بتأكيد ====== */
+const normAr=t=>String(t||'').trim().replace(/[\u064B-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/\s+/g,' ').toLowerCase();
+function voiceStart(){
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!R)return toast('المتصفح لا يدعم الأوامر الصوتية. استعمل Chrome');
+  const rec=new R();rec.lang='ar';rec.interimResults=false;rec.maxAlternatives=1;
+  rec.onresult=e=>voiceHandle(e.results[0][0].transcript);
+  rec.onerror=()=>toast('لم أسمع الأمر، حاول مرة أخرى');
+  toast('تكلّم الآن...');
+  rec.start();
+}
+function voiceFindPartner(name,kind){
+  const t=normAr(name).replace(/^ال/,'').trim();
+  if(!t)return [];
+  const list=(S.parts||[]).filter(p=>kind=='customer'?p.kind!='supplier':kind=='supplier'?p.kind!='customer':true);
+  return list.filter(p=>{const n=normAr(p.name);return n.includes(t)||t.includes(n)});
+}
+async function voicePickOne(cands,title){
+  if(cands.length===1)return cands[0];
+  if(!cands.length)return null;
+  const f=await dlg({title,icon:'users',yes:'اختيار',fields:[{k:'p',label:'اختر الطرف',val:cands[0].id,opts:cands.map(p=>[p.id,p.name])}]});
+  if(!f)return null;
+  return cands.find(p=>String(p.id)===String(f.p))||null;
+}
+async function voiceBalance(p){
+  const out=document.getElementById('askout');if(!out)return;
+  const {data,error}=await db.from('partner_balances').select('receivable,payable').eq('id',p.id).maybeSingle();
+  if(error)return out.innerHTML='<div class=m>تعذّر جلب الرصيد</div>';
+  const rec=+((data&&data.receivable)||0),pay=+((data&&data.payable)||0),net=Math.round((rec-pay)*100)/100;
+  const line=Math.abs(net)<0.01?'<div class="it"><span>الرصيد</span><b>صفر</b></div>':net>0?'<div class="it"><span>لنا عنده (مدين لنا)</span><b>'+fmt(net)+' ل.س</b></div>':'<div class="it"><span>علينا له (دائن)</span><b>'+fmt(-net)+' ل.س</b></div>';
+  out.innerHTML='<b>رصيد '+esc(p.name)+'</b><div class=m>المصدر: أرصدة الأطراف · بتاريخ '+today()+'</div>'+line;
+}
+async function voicePay(kind,amtStr,targetName){
+  const amount=Math.round(+String(amtStr).replace(',','.')*100)/100;
+  if(!(amount>0))return toast('قل المبلغ بالأرقام، مثلاً: قبض 500 من أحمد');
+  const p=await voicePickOne(voiceFindPartner(targetName,kind==='receipt'?'customer':'supplier'),kind==='receipt'?'من يدفع لنا؟':'لمن ندفع؟');
+  if(!p)return toast('لم أجد هذا الطرف، تأكد من الاسم');
+  const label=kind==='receipt'?'سند قبض':'سند دفع';
+  if(!await ok('تأكيد '+label,{msg:label+' بمبلغ '+fmt(amount)+' ل.س '+(kind==='receipt'?'من':'إلى')+' '+p.name+' بتاريخ '+today()+'.\n\nهل تريد التسجيل؟',icon:'wallet',yes:'تأكيد التسجيل',no:'إلغاء'}))return;
+  const r=await call('record_payment',{p_shop:S.shop.id,p_client:uid(),p_partner:p.id,p_kind:kind,p_amount:amount,p_currency:'SYP',p_rate:1},true);
+  if(r!==undefined)toast('تم تسجيل '+label+' ✓');
+}
+async function voiceHandle(text){
+  const t=normAr(text);
+  const out=document.getElementById('askout');
+  if(!t)return toast('لم أسمع شيئاً');
+  if(/رصيد الصندوق|كم رصيد الصندوق/.test(t))return askRun('cash');
+  if(t.includes('ربح')&&t.includes('صنف'))return askRun('top');
+  if(t.includes('متاخر'))return askRun('late');
+  let m=t.match(/^(?:رصيد|كم رصيد)\s+(.+)$/);
+  if(m){const c=voiceFindPartner(m[1],'');const p=await voicePickOne(c,'اختر الطرف');if(p)return voiceBalance(p);return toast('لم أجد هذا الطرف')}
+  m=t.match(/^كشف حساب\s+(.+)$/);
+  if(m){const c=voiceFindPartner(m[1],'');const p=await voicePickOne(c,'اختر الطرف');if(p)return partnerV(p.id);return toast('لم أجد هذا الطرف')}
+  m=t.match(/^(?:قبض|استلم)\s+(\d+(?:[.,]\d+)?)\s+من\s+(.+)$/);
+  if(m)return voicePay('receipt',m[1],m[2]);
+  m=t.match(/^دفع\s+(\d+(?:[.,]\d+)?)\s+(?:ل|الي|الى)\s*(.+)$/);
+  if(m)return voicePay('payment',m[1],m[2]);
+  if(out)out.innerHTML='<b>لم أفهم الأمر</b><div class=m>جرّب: رصيد أحمد · كشف حساب أحمد · قبض 500 من أحمد · دفع 300 الى محمد · أكثر الأصناف ربحاً · الزبائن المتأخرون · رصيد الصندوق</div>';
+}
+/* ====== التقرير اليومي عبر واتساب (للمالك) ====== */
+function dailyPhone(v){
+  let n=String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'');
+  if(n.startsWith('00'))n=n.slice(2);
+  if(/^09\d{8}$/.test(n))n='963'+n.slice(1);
+  return /^[1-9]\d{8,14}$/.test(n)?n:'';
+}
+function dailyText(d){
+  const L=[];
+  L.push('📊 تقرير اليوم · '+d.shop,d.date+' · حتى الساعة '+d.time,'');
+  L.push('فواتير البيع: '+d.count+' بقيمة '+fmt(d.sales)+' '+d.cur+' (قبل طرح المرتجعات)');
+  L.push('إجمالي الإيرادات في الدفاتر: '+fmt(d.revenue)+' '+d.cur);
+  L.push('إجمالي المصروفات مع تكلفة البضاعة: '+fmt(d.expense)+' '+d.cur);
+  L.push((d.net>=0?'صافي ربح اليوم: ':'صافي خسارة اليوم: ')+fmt(Math.abs(d.net))+' '+d.cur,'');
+  L.push('أرصدة الصناديق الآن:');
+  d.boxes.forEach(b=>L.push('• '+b.name+': '+(b.usd!==null?fmt(b.usd)+' $':fmt(b.base)+' '+d.cur)));
+  L.push('','مواد وصلت حد التنبيه: '+d.low.length+(d.low.length?' ('+d.low.slice(0,5).join('، ')+(d.low.length>5?'…':'')+')':''));
+  L.push('شيكات معلّقة مستحقة حتى اليوم: '+d.cheques);
+  return L.join('\n');
+}
+async function dailyPrepare(){
+  if(S.role!=='owner')return toast('للمالك فقط');
+  const out=document.getElementById('dailyout');if(!out)return;
+  const phone=dailyPhone((document.getElementById('dailyphone')||{}).value);
+  if(!phone)return toast('اكتب رقم واتساب صحيحاً، مثل 09xxxxxxxx أو 963...');
+  try{localStorage.dailyWa=phone}catch(e){}
+  out.innerHTML=skl(2);
+  const day=today();
+  const [sl,pl,cs,ch]=await Promise.all([
+    db.from('sales').select('total_base').eq('shop_id',S.shop.id).eq('sale_date',day).is('voided_at',null),
+    db.rpc('fin_income_statement',{p_shop:S.shop.id,p_from:day,p_to:day}),
+    db.rpc('cash_summary',{p_shop:S.shop.id}),
+    db.rpc('cheques_list',{p_shop:S.shop.id})
+  ]);
+  const bad=[sl,pl,cs,ch].find(r=>r.error);
+  if(bad){out.innerHTML='<div class="m">تعذّر تجهيز التقرير، ولم يُرسل شيء: '+esc(bad.error.message)+'</div>';return}
+  const d={
+    shop:S.shop.name||'',date:day,time:new Date().toTimeString().slice(0,5),cur:BCUR(),
+    count:(sl.data||[]).length,
+    sales:(sl.data||[]).reduce((s,x)=>s+(+x.total_base||0),0),
+    revenue:+pl.data.total_revenue||0,expense:+pl.data.total_expense||0,net:+pl.data.net_profit||0,
+    boxes:(cs.data||[]).map(b=>({name:b.name,base:+b.base||0,usd:b.sys_code==='1011'?(+b.usd||0):null})),
+    low:(S.prods||[]).filter(p=>p.active!==false&&+p.min_stock>0&&+p.stock_qty<=+p.min_stock).map(p=>p.name),
+    cheques:(ch.data||[]).filter(c=>c.status==='pending'&&c.due_date<=day).length
+  };
+  const text=dailyText(d);
+  out.innerHTML='<div style="white-space:pre-wrap;margin:8px 0">'+esc(text)+'</div>'+
+    '<a class="b" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/'+phone+'?text='+encodeURIComponent(text)+'" onclick="dailyMark()">فتح واتساب للإرسال</a>';
+}
+function dailyMark(){try{localStorage.dailySent=S.shop.id+'|'+today()}catch(e){}}
+function dailyCard(){
+  if(S.tab!=='home'||S.role!=='owner')return;
+  const host=document.getElementById('v');if(!host)return;
+  const old=document.getElementById('daily');if(old)old.remove();
+  let phone='',sent=false;
+  try{phone=localStorage.dailyWa||'';sent=localStorage.dailySent===S.shop.id+'|'+today()}catch(e){}
+  const due=new Date().getHours()>=18&&!sent;
+  host.insertAdjacentHTML('beforeend','<div id="daily" class="card"'+(due?' style="border:2px solid #16a34a"':'')+'><b>تقرير اليوم عبر واتساب</b>'+
+    '<div class="m">'+(sent?'فُتح تقرير اليوم في واتساب ✓':due?'حان وقت تقرير المساء':'ملخص المبيعات والربح والصناديق والنواقص')+'</div>'+
+    '<input id="dailyphone" inputmode="tel" placeholder="رقم واتساب المستلم" value="'+esc(phone)+'" style="margin-top:8px">'+
+    '<button class="b s" style="width:100%;margin-top:6px" onclick="dailyPrepare()">تجهيز التقرير</button><div id="dailyout"></div></div>');
 }
 async function addPart(...args){return runMutationOnce('addPart',()=>_once_addPart(...args))}
 async function _once_addPart(){
@@ -5555,7 +5587,7 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 <script>
 (function(){
   const __homeOrig=homeV;
-  homeV=function(){const r=__homeOrig.apply(this,arguments);Promise.resolve().then(()=>occasionCard()).then(()=>attentionCard()).then(()=>dashCard()).then(()=>guideCard());return r};
+  homeV=function(){const r=__homeOrig.apply(this,arguments);Promise.resolve().then(()=>occasionCard()).then(()=>attentionCard()).then(()=>dashCard()).then(()=>guideCard()).then(()=>dailyCard());return r};
 })();
 </script>
 
