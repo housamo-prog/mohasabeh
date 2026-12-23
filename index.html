@@ -347,7 +347,7 @@ async function partnerChanged(){
   if(S.mode==='buy'&&p){const {data,error}=await db.from('supplier_product_prices').select('partner_id,product_id,currency,unit_price').eq('shop_id',S.shop.id).eq('partner_id',p.id);if(error){toast('تعذر تحميل أسعار هذا المورد: '+error.message);return}S.supplierPrices=(S.supplierPrices||[]).filter(x=>x.partner_id!==p.id).concat(data||[]);recalcCartPrices();}
 }
 const can=k=>S.role=='owner'||(S.perms||[]).includes(k),canAny=ks=>ks.some(can);
-const TABP={sale:['sell'],buy:['purchase'],hist:['sell','invoices','edit_invoices','reports'],debt:['vouchers'],recon:['vouchers','accounts'],vch:['vouchers'],rcv:['vouchers'],rep:['reports'],stock:['stock'],offers:['products','sell','purchase'],stocktake:['stock'],expiry:['stock','products','purchase','sell'],mfg:['mfg'],acc:['accounts'],team:'o',audit:'o',co:'o',bkp:'o',curr:'o',daily:'o',closing:'o',bcast:'o',excel:'o',reps:'o',errs:'o',fin:['reports','accounts'],ask:['reports','accounts'],quotes:['sell','invoices','edit_invoices'],plist:['sell'],cheques:['vouchers'],pmov:['stock','reports'],stmt:['reports','vouchers','accounts']};
+const TABP={sale:['sell'],buy:['purchase'],hist:['sell','invoices','edit_invoices','reports'],debt:['vouchers'],recon:['vouchers','accounts'],vch:['vouchers'],rcv:['vouchers'],rep:['reports'],stock:['stock'],offers:['products','sell','purchase'],stocktake:['stock'],expiry:['stock','products','purchase','sell'],mfg:['mfg'],acc:['accounts'],team:'o',audit:'o',co:'o',bkp:'o',curr:'o',daily:'o',closing:'o',bcast:'o',excel:'o',reps:'o',errs:'o',fin:['reports','accounts'],ask:['reports','accounts'],quotes:['sell','invoices','edit_invoices'],plist:['sell'],fcast:['reports'],cheques:['vouchers'],pmov:['stock','reports'],stmt:['reports','vouchers','accounts']};
 const tabOk=k=>{const p=TABP[k];return !p||(p==='o'?S.role=='owner':canAny(p))};
 
 /* ---- أيقونات (Lucide, ISC) ---- */
@@ -543,7 +543,7 @@ function toggleTheme(){const t=isDark()?'light':'dark';document.documentElement.
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',themeSync);
 
 /* ---- التنقل ---- */
-const GROUPS=[['',['home']],['البيع والسندات',['sale','buy','hist','rcv','vch','reps','quotes','plist']],['الديون والشيكات',['debt','cheques','stmt','recon']],['المخزون',['prod','stock','offers','stocktake','expiry','mfg','pmov']],['التقارير والمالية',['ask','rep','fin','acc','curr']],['يومياً',['daily','closing','bcast','excel']],['الإدارة',['team','audit','co','bkp','memo','help']]];
+const GROUPS=[['',['home']],['البيع والسندات',['sale','buy','hist','rcv','vch','reps','quotes','plist']],['الديون والشيكات',['debt','cheques','stmt','recon']],['المخزون',['prod','stock','fcast','offers','stocktake','expiry','mfg','pmov']],['التقارير والمالية',['ask','rep','fin','acc','curr']],['يومياً',['daily','closing','bcast','excel']],['الإدارة',['team','audit','co','bkp','memo','help']]];
 const PRI=['home','sale','hist','debt','prod','rep','buy','stock','rcv','help'];
 const priTabs=()=>PRI.filter(tabOk).slice(0,4);
 function drawer(on){document.body.classList.toggle('drw',!!on);const m=$('#bn [data-more]');if(m)m.setAttribute('aria-expanded',!!on);if(on)setTimeout(()=>{const b=$('#side .snav button.on')||$('#side .snav button');b&&b.focus()},120)}
@@ -717,7 +717,7 @@ async function _once_mk(){
 }
 
 /* ---- الهيكل ---- */
-const TABS={home:'الرئيسية',sale:'بيع',buy:'شراء',hist:'الفواتير',prod:'المنتجات',offers:'العروض التجارية',daily:'الحركة اليومية',closing:'إغلاق الصندوق اليومي',errs:'سجل الأخطاء',reps:'المندوبون',quotes:'عروض الأسعار',plist:'لائحة الأسعار',fin:'القوائم المالية',ask:'اسأل البرنامج',cheques:'الشيكات',pmov:'كشف حركة المادة',stmt:'كشف الحساب',bcast:'رسائل واتساب جماعية',excel:'تصدير واستيراد Excel',stocktake:'الجرد السنوي',expiry:'صلاحية المنتجات',audit:'سجل العمليات',debt:'الديون',recon:'مطابقة الحسابات',rcv:'القبض والدفع',vch:'السندات',rep:'التقارير',stock:'المخزون',mfg:'التصنيع',acc:'الحسابات',curr:'إدارة العملات',memo:'المفكرة',team:'الفريق',co:'بيانات الشركة',bkp:'النسخ الاحتياطي',help:'الدليل',open:'افتتاحي'};
+const TABS={home:'الرئيسية',sale:'بيع',buy:'شراء',hist:'الفواتير',prod:'المنتجات',offers:'العروض التجارية',daily:'الحركة اليومية',closing:'إغلاق الصندوق اليومي',errs:'سجل الأخطاء',reps:'المندوبون',quotes:'عروض الأسعار',plist:'لائحة الأسعار',fcast:'متى تنفد المواد',fin:'القوائم المالية',ask:'اسأل البرنامج',cheques:'الشيكات',pmov:'كشف حركة المادة',stmt:'كشف الحساب',bcast:'رسائل واتساب جماعية',excel:'تصدير واستيراد Excel',stocktake:'الجرد السنوي',expiry:'صلاحية المنتجات',audit:'سجل العمليات',debt:'الديون',recon:'مطابقة الحسابات',rcv:'القبض والدفع',vch:'السندات',rep:'التقارير',stock:'المخزون',mfg:'التصنيع',acc:'الحسابات',curr:'إدارة العملات',memo:'المفكرة',team:'الفريق',co:'بيانات الشركة',bkp:'النسخ الاحتياطي',help:'الدليل',open:'افتتاحي'};
 function shell(){
   const exp=new Date(S.shop.subscription_until)<new Date(new Date().toDateString());
   const pri=priTabs();
@@ -741,7 +741,7 @@ function go(k){
   if(S.edit&&k!==S.mode){S.edit=null;S.cart=[]}
   if(k=='sale'||k=='buy'||k=='open'){if(S.mode!==k)S.cart=[];S.mode=k}
   document.querySelectorAll('[data-k]').forEach(b=>{const on=b.dataset.k==k;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});{const m=document.querySelector('#bn [data-more]');if(m)m.classList.toggle('on',!priTabs().includes(k)&&k!='open')}
-  ({home:homeV,sale:inv,buy:inv,hist:histV,team:teamV,stock:stockV,mfg:mfgV,acc:acctV,rcv:rcvV,vch:vchV,bkp:bkpV,co:coV,help:helpV,open:inv,prod:prodV,offers:offersV,stocktake:stocktakeV,expiry:expiryV,recon:reconV,audit:auditV,debt:debtV,rep:repV,curr:currencyV,memo:memoV,daily:dailyV,closing:closeV,reps:repsV,errs:errsV,fin:finV,ask:askV,quotes:quotesV,plist:plistV,cheques:chequesV,pmov:pmovV,stmt:stmtTabV,bcast:bcastV,excel:excelV})[k]()
+  ({home:homeV,sale:inv,buy:inv,hist:histV,team:teamV,stock:stockV,mfg:mfgV,acc:acctV,rcv:rcvV,vch:vchV,bkp:bkpV,co:coV,help:helpV,open:inv,prod:prodV,offers:offersV,stocktake:stocktakeV,expiry:expiryV,recon:reconV,audit:auditV,debt:debtV,rep:repV,curr:currencyV,memo:memoV,daily:dailyV,closing:closeV,reps:repsV,errs:errsV,fin:finV,ask:askV,quotes:quotesV,plist:plistV,fcast:fcastV,cheques:chequesV,pmov:pmovV,stmt:stmtTabV,bcast:bcastV,excel:excelV})[k]()
 }
 async function setRate(){nav('curr')}
 async function currencyV(){
@@ -1856,6 +1856,17 @@ const GUIDE=[
 <li>ابحث بالاسم أو الباركود، أو امسحه بالكاميرا 📷.</li>
 <li>الفئة التي لم يُحدَّد لها سعر تأخذ سعر البيع الأساسي، كما في شاشة البيع. العروض الخاصة لا تظهر في اللائحة.</li>
 <li><b>طباعة اللائحة</b> تطبع المواد والفئة المعروضة.</li>
+</ul>`},
+{t:'⏳ متى تنفد المواد',o:0,h:`<ul>
+<li>المزيد ← المخزون ← <b>متى تنفد المواد</b> (لمن لديه صلاحية التقارير).</li>
+<li>يقدّر كم يوماً يكفي المخزون بحسب معدل البيع في آخر 30 يوماً، ويقترح كمية تغطي 30 يوماً.</li>
+<li>اختر المدة: 7 أو 14 أو 30 يوماً. المواد التي لم تُبع لا تظهر هنا.</li>
+<li>تقدير وليس رقماً مؤكداً: المرتجعات واستهلاك التصنيع والمواسم غير محسوبة.</li>
+</ul>`},
+{t:'🔔 تنبيه سعر الشراء',o:0,h:`<ul>
+<li>عند إضافة مادة إلى فاتورة <b>الشراء</b> يظهر تحتها آخر سعر شراء للوحدة الأساسية وتاريخه.</li>
+<li>إن زاد السعر الحالي أكثر من 5% يظهر تنبيه أحمر بالنسبة. التنبيه لا يمنع الحفظ.</li>
+<li>المقارنة بعملة آخر شراء، وبسعر الصرف الحالي عند التحويل.</li>
 </ul>`}
 ];
 
@@ -4451,7 +4462,7 @@ async function dashCard(){
   try{
     const {data:sd}=await db.from('sales').select('sale_date,total_base').gte('sale_date',y).is('voided_at',null);
     (sd||[]).forEach(x=>{const v=+x.total_base||0;if(x.sale_date===t)todaySum+=v;else if(x.sale_date===y)yestSum+=v});
-    const {data:it}=await db.from('sale_items').select('qty,products(name),sales!inner(sale_date,voided_at)').gte('sales.sale_date',w).is('sales.voided_at',null);
+    const it=await soldLines(w);
     const agg={};(it||[]).forEach(x=>{const n=(x.products&&x.products.name)||'مادة';agg[n]=(agg[n]||0)+(+x.qty||0)});
     top=Object.entries(agg).sort((a,b)=>b[1]-a[1]).slice(0,3);
   }catch(e){return}
@@ -4996,6 +5007,83 @@ function plistPrint(){
   repPrint('لائحة أسعار البيع · '+(S.shop.name||''),today()+' · الأسعار بـ'+plistSym(),
     tblHtml(['المادة','الوحدة'].concat(tiers.map(t=>t[1])),rows,null,THP,TDP));
 }
+/* ====== توقّع نفاد المواد ====== */
+/* يقرأ كل بنود البيع على دفعات، لأن الخادم يعيد 1000 صف كحد أقصى في الطلب الواحد */
+async function soldLines(from){
+  let all=[];
+  for(let i=0;;i+=1000){
+    const {data,error}=await db.from('sale_items').select('id,product_id,qty,products(name),sales!inner(sale_date,voided_at,shop_id)')
+      .eq('sales.shop_id',S.shop.id).gte('sales.sale_date',from).is('sales.voided_at',null).order('id').range(i,i+999);
+    if(error)throw error;
+    all=all.concat(data||[]);
+    if(!data||data.length<1000)return all;
+  }
+}
+function forecastRows(prods,lines,todayStr,horizon){
+  const sold={};let first=todayStr;
+  lines.forEach(x=>{sold[x.product_id]=(sold[x.product_id]||0)+(+x.qty||0);const d=x.sales&&x.sales.sale_date;if(d&&d<first)first=d});
+  const span=Math.min(30,Math.max(7,Math.round((Date.parse(todayStr)-Date.parse(first))/864e5)+1));
+  return prods.filter(p=>p.active!==false&&sold[p.id]>0).map(p=>{
+    const avg=sold[p.id]/span,stock=Math.max(0,+p.stock_qty||0);
+    return {name:p.name,unit:p.unit||'',stock,avg,days:Math.floor(stock/avg),order:Math.max(0,Math.ceil(avg*30-stock))};
+  }).filter(r=>r.days<=horizon).sort((a,b)=>a.days-b.days||b.avg-a.avg);
+}
+async function fcastV(){
+  S.fcH=S.fcH||14;
+  const tk=S.fcTk=(S.fcTk||0)+1;
+  $('#v').innerHTML='<div class="card">'+skl(3)+'</div>';
+  let rows;
+  try{rows=forecastRows(S.prods||[],await soldLines(ld(new Date(Date.now()-29*864e5))),today(),S.fcH)}
+  catch(e){if(S.tab==='fcast')$('#v').innerHTML='<div class="card"><div class="m">تعذّر الحساب: '+esc(e.message||'')+'</div></div>';return}
+  if(S.tab!=='fcast'||tk!==S.fcTk)return;
+  $('#v').innerHTML='<div class="card"><b>متى تنفد المواد؟</b><div class="m">تقدير من معدل البيع في آخر 30 يوماً. المرتجعات واستهلاك التصنيع غير محسوبة.</div>'+
+    '<div class="row" style="margin-top:8px">'+[7,14,30].map(n=>'<button class="b '+(S.fcH===n?'':'s')+'" style="flex:1" onclick="S.fcH='+n+';fcastV()">خلال '+n+' يوماً</button>').join('')+'</div></div>'+
+    (rows.map(r=>'<div class="card"><div class="it"><b>'+esc(r.name)+'</b><b class="'+(r.days<=3?'neg':'')+'">'+(r.stock<=0?'نفدت':r.days<1?'أقل من يوم':'تكفي '+r.days+' يوم')+'</b></div>'+
+      '<div class="m">المخزون: '+fmt(r.stock)+' '+esc(r.unit)+' · البيع اليومي: '+fmt(Math.round(r.avg*100)/100)+'</div>'+
+      (r.order?'<div class="m">اقتراح الطلب لتغطية 30 يوماً: <b>'+fmt(r.order)+' '+esc(r.unit)+'</b></div>':'')+'</div>').join('')||
+      '<div class="card"><div class="empty">لا توجد مادة متوقع نفادها خلال هذه المدة</div></div>');
+}
+/* ====== تنبيه سعر الشراء: مقارنة بآخر شراء للمادة ====== */
+/* المقارنة بعملة آخر شراء، وللوحدة الأساسية */
+function buyNote(last,price,factor,cur){
+  if(!last||!(+price>0))return null;
+  const nowSyp=price*rate(cur)/(factor||1);
+  const now=last.currency==='SYP'?nowSyp:nowSyp/rate(last.currency);
+  const diff=Math.round((now-last.cost)/last.cost*1000)/10;
+  const sym=last.currency==='SYP'?BCUR():'$';
+  const text='آخر شراء للوحدة الأساسية: '+fmt(last.cost)+' '+sym+' بتاريخ '+last.date+
+    (diff>5?' · ⚠️ السعر الحالي أعلى بنسبة '+diff+'%':diff<-5?' · أرخص بنسبة '+(-diff)+'%':'');
+  return {high:diff>5,text};
+}
+async function lastBuy(id){
+  const {data,error}=await db.from('purchases').select('purchase_date,currency,purchase_items!inner(product_id,unit_cost)')
+    .eq('shop_id',S.shop.id).is('voided_at',null).eq('purchase_items.product_id',id)
+    .order('purchase_date',{ascending:false}).order('invoice_no',{ascending:false}).limit(1);
+  if(error)return undefined;
+  const h=data&&data[0],it=h&&h.purchase_items&&h.purchase_items[0];
+  return it&&+it.unit_cost>0?{cost:+it.unit_cost,currency:h.currency||'SYP',date:h.purchase_date}:null;
+}
+function buyHints(){
+  const el=document.getElementById('cart');
+  if(!S.cart.length){S.lastBuy={};return}
+  if(!el||S.mode==='sale'||S.mode==='open'||S.edit)return;
+  S.lastBuy=S.lastBuy||{};
+  const rows=el.querySelectorAll(':scope > .cl');
+  S.cart.forEach((i,k)=>{
+    const row=rows[k];if(!row)return;
+    const c=S.lastBuy[i.id];
+    if(c===undefined){
+      const cache=S.lastBuy;
+      cache[i.id]='wait';
+      lastBuy(i.id).then(r=>{if(r===undefined){delete cache[i.id];return}cache[i.id]=r;if(S.lastBuy===cache)cartV()},()=>{delete cache[i.id]});
+      return;
+    }
+    if(c==='wait'||!c)return;
+    const n=buyNote(c,+i.price,i.f,S.cur);if(!n)return;
+    row.insertAdjacentHTML('beforeend','<div class="'+(n.high?'neg':'m')+'" style="flex-basis:100%;width:100%;grid-column:1/-1;margin-top:4px">'+esc(n.text)+'</div>');
+  });
+}
+(function(){const __cv=cartV;cartV=function(){const r=__cv.apply(this,arguments);buyHints();return r}})();
 async function addPart(...args){return runMutationOnce('addPart',()=>_once_addPart(...args))}
 async function _once_addPart(){
   const n=$('#an').value.trim();if(!n)return toast('الاسم مطلوب');
@@ -5729,6 +5817,9 @@ function mpChanged(){
 </script>
 <script>
 (function(){ ICO.plist=ICO.prod; })();
+</script>
+<script>
+(function(){ ICO.fcast=ICO.stock; })();
 </script>
 </body>
 </html>
