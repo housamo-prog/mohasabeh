@@ -2003,6 +2003,7 @@ const GUIDE=[
 {t:'🎙️ الأوامر الصوتية (تجريبية)',o:0,h:`<ul>
 <li>من <b>اسأل البرنامج</b> اضغط <b>أمر صوتي</b> (في Chrome).</li>
 <li>أمثلة: «رصيد أحمد»، «كشف حساب أحمد»، «قبض 500 من أحمد»، «دفع 300 الى محمد»، «رصيد الصندوق».</li>
+<li>يقرأ البرنامج رصيد الطرف ورصيد الصناديق بصوته، ويمكن إيقافه بزر <b>الرد الصوتي</b>.</li>
 <li>المبلغ يُقال أرقاماً وبالليرة فقط. القبض والدفع لا يُسجَّلان قبل ضغط <b>تأكيد التسجيل</b>.</li>
 </ul>`}
 ];
@@ -4880,6 +4881,7 @@ async function askV(){
       <button class="b s" onclick="askRun('pl')">كم ربحنا أو خسرنا هذا الشهر؟</button>
       <button class="b s" onclick="askBalancePick()">رصيد زبون أو مورد</button>
       <button class="b" onclick="voiceStart()">🎙️ أمر صوتي</button>
+      <button class="b s" onclick="speakToggle(this)">${speakLabel()}</button>
       <button class="b s" onclick="askPick('customer')">كشف حساب زبون</button>
       <button class="b s" onclick="askPick('supplier')">كشف حساب مورد</button>
     </div></div>
@@ -4918,6 +4920,7 @@ async function askRun(k){
       const {data,error}=await db.rpc('cash_summary',{p_shop:S.shop.id});
       if(error)throw error;
       const boxes=(data||[]).filter(x=>x.name);
+      sayCash(boxes);
       out.innerHTML='<b>أرصدة الصناديق الآن</b><div class=m>المصدر: رصيد الصناديق · بتاريخ '+today()+'</div>'+
         (boxes.length?boxes.map(x=>{const usd=x.sys_code=='1011';return '<div class=it><span>'+esc(x.name)+'</span><b>'+(usd?fmt(x.usd)+' $ <span class=m>('+fmt(x.base)+' ل.س)</span>':fmt(x.base)+' ل.س')+'</b></div>'}).join(''):'<div class=empty>لا توجد صناديق</div>');
       return;
@@ -4964,6 +4967,7 @@ async function askBalancePick(){
   if(Math.abs(net)<0.01) line='<div class="it"><span>الرصيد</span><b>صفر، لا دين لنا ولا علينا</b></div>';
   else if(net>0) line='<div class="it"><span>لنا عنده (مدين لنا)</span><b>'+fmt(net)+' ل.س</b></div>';
   else line='<div class="it"><span>علينا له (دائن)</span><b>'+fmt(-net)+' ل.س</b></div>';
+  sayBalance(p.name||'الطرف',net);
   out.innerHTML='<b>رصيد '+esc(p.name||'الطرف')+'</b><div class=m>المصدر: أرصدة الأطراف · بتاريخ '+today()+' · بالليرة السورية</div>'+line+
     '<button class="b s" style="width:100%;margin-top:8px" onclick="partnerV(\''+f.p+'\')">فتح كشف الحساب كاملاً</button>';
 }
@@ -4998,6 +5002,7 @@ async function voiceBalance(p){
   if(error)return out.innerHTML='<div class=m>تعذّر جلب الرصيد</div>';
   const rec=+((data&&data.receivable)||0),pay=+((data&&data.payable)||0),net=Math.round((rec-pay)*100)/100;
   const line=Math.abs(net)<0.01?'<div class="it"><span>الرصيد</span><b>صفر</b></div>':net>0?'<div class="it"><span>لنا عنده (مدين لنا)</span><b>'+fmt(net)+' ل.س</b></div>':'<div class="it"><span>علينا له (دائن)</span><b>'+fmt(-net)+' ل.س</b></div>';
+  sayBalance(p.name,net);
   out.innerHTML='<b>رصيد '+esc(p.name)+'</b><div class=m>المصدر: أرصدة الأطراف · بتاريخ '+today()+'</div>'+line;
 }
 async function voicePay(kind,amtStr,targetName){
@@ -5281,6 +5286,34 @@ async function exportJournal(){
     return r;
   };
 })();
+/* ====== الرد الصوتي على أسئلة الرصيد ====== */
+function speakOn(){try{return localStorage.speakOff!=='1'}catch(e){return true}}
+function speakLabel(){return speakOn()?'🔊 الرد الصوتي: مفعّل':'🔇 الرد الصوتي: متوقف'}
+function speakToggle(btn){
+  try{localStorage.speakOff=speakOn()?'1':'0'}catch(e){}
+  if(!speakOn()&&window.speechSynthesis)speechSynthesis.cancel();
+  btn.textContent=speakLabel();
+}
+const sayCur=()=>BCUR()==='ل.س'?'ليرة سورية':BCUR();
+const sayNum=n=>String(Math.round(n*100)/100);
+function speak(text){
+  if(!speakOn())return;
+  const syn=window.speechSynthesis;
+  if(!syn||!window.SpeechSynthesisUtterance)return toast('هذا المتصفح لا يدعم الرد الصوتي');
+  const u=new SpeechSynthesisUtterance(text);u.lang='ar-SA';
+  const voices=syn.getVoices(),ar=voices.find(v=>/^ar/i.test(v.lang));
+  if(ar)u.voice=ar;
+  else if(voices.length)toast('لا يوجد صوت عربي في هذا الجهاز. ثبّته من إعدادات تحويل النص إلى كلام');
+  syn.cancel();syn.speak(u);
+}
+function sayBalance(name,net){
+  speak(Math.abs(net)<0.01?'رصيد '+name+' صفر':
+    net>0?'لنا عند '+name+' '+sayNum(net)+' '+sayCur():'علينا لـ '+name+' '+sayNum(-net)+' '+sayCur());
+}
+function sayCash(boxes){
+  speak(boxes.map(b=>{const usd=b.sys_code=='1011',v=+(usd?b.usd:b.base)||0;
+    return b.name+' '+(v<0?'ناقص ':'')+sayNum(Math.abs(v))+' '+(usd?'دولار':sayCur())}).join('. ')||'لا توجد صناديق');
+}
 async function addPart(...args){return runMutationOnce('addPart',()=>_once_addPart(...args))}
 async function _once_addPart(){
   const n=$('#an').value.trim();if(!n)return toast('الاسم مطلوب');
