@@ -662,7 +662,7 @@ async function loadLots(){
   S.lots=(r.data||[]).map(x=>({...x,qty_remaining:+x.qty_remaining,received_qty:+x.received_qty}))
 }
 async function loadUO(){
-  const [u,o]=await Promise.all([db.from('product_units').select('id,product_id,name,factor').order('factor'),db.from('product_offers').select('*').order('created_at')]).then(r=>r,()=>[{error:1},{error:1}]);
+  const [u,o]=await Promise.all([db.from('product_units').select('*').order('factor'),db.from('product_offers').select('*').order('created_at')]).then(r=>r,()=>[{error:1},{error:1}]);
   if(u.error||o.error)return;
   S.units={};(u.data||[]).forEach(x=>(S.units[x.product_id]=S.units[x.product_id]||[]).push({...x,factor:+x.factor}));
   S.offers={};(o.data||[]).forEach(x=>(S.offers[x.product_id]=S.offers[x.product_id]||[]).push(x))
@@ -2004,7 +2004,19 @@ const GUIDE=[
 <li>من <b>اسأل البرنامج</b> اضغط <b>أمر صوتي</b> (في Chrome).</li>
 <li>أمثلة: «رصيد أحمد»، «كشف حساب أحمد»، «قبض 500 من أحمد»، «دفع 300 الى محمد»، «رصيد الصندوق».</li>
 <li>يقرأ البرنامج رصيد الطرف ورصيد الصناديق بصوته، ويمكن إيقافه بزر <b>الرد الصوتي</b>.</li>
+<li>إن أُضيف الاختصار: اضغط مطولاً على أيقونة البرنامج واختر <b>سؤال صوتي</b>، ثم زر <b>اضغط واسأل</b>.</li>
 <li>المبلغ يُقال أرقاماً وبالليرة فقط. القبض والدفع لا يُسجَّلان قبل ضغط <b>تأكيد التسجيل</b>.</li>
+</ul>`},
+{t:'🖨️ طباعة فاتورة الدولار بالليرة',o:0,h:`<ul>
+<li>من <b>الفواتير</b> افتح فاتورة بغير الليرة، وضع علامة <b>الطباعة بالعملة السورية</b>، ثم اطبع.</li>
+<li>يشمل الطباعة وصورة الإيصال وملف PDF، بسعر الصرف المحفوظ مع الفاتورة وليس سعر اليوم.</li>
+<li>الفاتورة نفسها لا تتغير. الاختيار يبقى محفوظاً على الجهاز لفواتير العملة الأجنبية حتى تزيل العلامة.</li>
+</ul>`},
+{t:'💲 تعديل سعر الوحدة الإضافية',o:0,h:`<ul>
+<li>في بطاقة وحدات المادة اضغط <b>السعر</b> بجانب الوحدة (مثل كرتونة).</li>
+<li>اكتب سعر المفرق أو نصف الجملة أو الجملة بعملة المادة. الحقل الفارغ يبقى تلقائياً (سعر الأساسية × عدد القطع).</li>
+<li>يطبَّق في البيع عند اختيار الوحدة، وفي لائحة الأسعار. لا يغيّر الفواتير السابقة.</li>
+<li>السعر اليدوي ثابت: إن غيّرت سعر المادة الأساسي فراجعه.</li>
 </ul>`}
 ];
 
@@ -2137,6 +2149,7 @@ function showInv(k){
   ${x.items.map(i=>{const L=lineU(i);return `<div class=it><span>${esc(i.n)}<br><span class=m>${fmt(L.q)} ${esc(L.u)} × ${fmt(L.p)}${+i.p===0?' · مجاني 🎁':''}</span>${i.note?`<br><span class=m>📝 ${esc(i.note)}</span>`:''}</span><b>${fmt(L.t)}</b></div>`}).join('')}
   ${+x.discount>0?`<div class=it><span>المجموع قبل الحسم</span><b>${fmt(+x.total+ +x.discount)}</b></div><div class=it><span>${x.kind=='sale'?'الحسم الممنوح':'الحسم المكتسب'}</span><b class=neg>-${fmt(x.discount)}</b></div>`:''}<h3>${+x.discount>0?'الصافي':'الإجمالي'}: ${fmt(x.total)} ${x.currency}</h3><div class=m>المدفوع: ${fmt(x.paid)} · المتبقي: ${fmt(x.total-x.paid)}</div>
   ${x.kind=='sale'?`<label class=m style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type=checkbox style="width:auto;margin:0" ${localStorage.dual=='1'?'checked':''} onchange="localStorage.dual=this.checked?'1':'0'"> الطباعة وPDF بعملتين (ليرة + دولار)</label>`:''}
+  ${x.currency&&x.currency!=='SYP'?`<label class=m style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type=checkbox style="width:auto;margin:0" ${printSypOn()?'checked':''} onchange="setPrintSyp(this.checked)"> الطباعة بالعملة السورية (بسعر الفاتورة ${fmt(x.rate)})</label>`:''}
   <div class=row style="margin-top:10px"><button class=b onclick="printInv(${k})">طباعة</button><button class="b s" onclick="shareReceipt(${k})">طباعة الإيصال (أي طابعة)</button><button class="b s" onclick="invPdf(${k})">📄 PDF / واتساب</button>${x.voided_at||!can('edit_invoices')?'':`<button class="b s" onclick="editInv(${k})">تعديل</button>`}${x.voided_at||!can('edit_invoices')?'':`<button class="b s neg" onclick="voidInv(${k})">إلغاء الفاتورة</button>`}${!x.voided_at&&S.role==='owner'?`<button class="b s" onclick="returnForm(${k})">${x.kind==='sale'?'مرتجع مبيع':'مرتجع شراء'}</button>`:''}<button class="b s" onclick="histV()">رجوع</button></div></div>`
 }
 function editInv(k){
@@ -2157,7 +2170,7 @@ async function _once_voidInv(k){
   await refresh();toast('تم إلغاء الفاتورة ✓');histV()
 }
 function printInv(k){printObj(S.hist[k])}
-const dualOn=()=>localStorage.dual=='1';
+const dualOn=()=>!S.noDual&&localStorage.dual=='1';
 function dualR(x){const ru=(x.currency=='USD'?+x.rate:0)||rate('USD')||1,rs=x.currency=='SYP'?1:(+x.rate||rate(x.currency)||1);return {rs,ru}}
 function dualV(x,a){const R=dualR(x),s=(+a||0)*R.rs;return {s,u:s/R.ru}}
 const dualS=(x,a)=>{const v=dualV(x,a);return fmt(v.s)+' '+BCUR()+'<br>$'+fmt(v.u)};
@@ -2840,7 +2853,7 @@ function uoV(pid){
   const uopts=`<option value="">${esc(bu)}</option>`+us.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('');
   el.innerHTML=`<div class=card><b>وحدات الكمية</b>
   <div class=m>الوحدة الأساسية: <b>${esc(bu)}</b>. أضف وحدات أكبر منها (كرتونة) أو أصغر منها (قطعة)، ويُحسب سعرها تلقائياً من سعر الأساسية، وتختارها من الفاتورة لكل بند. لا يُقبل تكرار اسم وحدة.</div>
-  ${us.map(u=>`<div class=it><span>${esc(u.name)}<br><span class=m>${unitRel(u,bu)}${unitPrice(p,u)}</span></span><button class="b s neg" style="padding:4px 10px" onclick="delUnit('${u.id}','${pid}')">حذف</button></div>`).join('')||'<div class=m style="margin:6px 0">لا توجد وحدات إضافية بعد</div>'}
+  ${us.map(u=>`<div class=it><span>${esc(u.name)}<br><span class=m>${unitRel(u,bu)}${unitPrice(p,u)}${unitManualText(p,u)}</span></span><span><button class="b s" style="padding:4px 10px" onclick="unitPriceEdit('${u.id}','${pid}')">السعر</button> <button class="b s neg" style="padding:4px 10px" onclick="delUnit('${u.id}','${pid}')">حذف</button></span></div>`).join('')||'<div class=m style="margin:6px 0">لا توجد وحدات إضافية بعد</div>'}
   <select id=ud onchange="unitFormUpd('${pid}')"><option value=lg>وحدة أكبر من ${esc(bu)} (مثل كرتونة)<option value=sm>وحدة أصغر من ${esc(bu)} (مثل قطعة)</select>
   <div class=row><input id=un1 placeholder="اسم الوحدة الجديدة" oninput="unitFormUpd('${pid}')"><input id=uf1 inputmode=decimal dir=ltr placeholder="تساوي كم ${esc(bu)}؟" oninput="unitFormUpd('${pid}')"></div>
   <div class=m id=uprev></div>
@@ -4362,6 +4375,7 @@ function receiptCanvas(x,paper){
   if(S.shop.phones)add(S.shop.phones);
   sep();
   add((x.kind=='sale'?'فاتورة بيع':'فاتورة شراء')+(x.invoice_no?' #'+x.invoice_no:''),{b:true});
+  if(x.conv)add(x.conv);
   add(x.date||'');
   sep();
   (x.items||[]).forEach(i=>{
@@ -5097,8 +5111,8 @@ function dailyCard(){
 /* ====== لائحة أسعار البيع ====== */
 const PL_TIERS=[['retail','المفرق (المستهلك)'],['semi_wholesale','نصف الجملة'],['wholesale','الجملة']];
 function plistState(){return S.pl=S.pl||{cur:'SYP',tier:'all',q:'',n:50}}
-function plistPrice(p,tier,factor,cur){
-  const base=tierPrice(p,tier)*rate(p.sale_currency||'SYP')*(factor||1);
+function plistPrice(p,tier,factor,cur,u){
+  const m=unitManual(p,u,tier),base=m!==null?m:tierPrice(p,tier)*rate(p.sale_currency||'SYP')*(factor||1);
   return base>0?+(base/rate(cur)).toFixed(4):null;
 }
 function plistNeedsRate(p,cur){return !(+S.shop.usd_rate>0)&&(p.sale_currency||'SYP')!==cur}
@@ -5108,9 +5122,9 @@ function plistRows(){
 }
 const plistTiers=()=>PL_TIERS.filter(t=>plistState().tier==='all'||plistState().tier===t[0]);
 const plistSym=()=>plistState().cur==='USD'?'$':BCUR();
-function plistShow(p,tier,factor){
-  if(plistNeedsRate(p,plistState().cur))return 'حدّد سعر الدولار';
-  const v=plistPrice(p,tier,factor,plistState().cur);
+function plistShow(p,tier,factor,u){
+  if((u&&u.price_cur&&u.price_cur!==plistState().cur&&!(+S.shop.usd_rate>0))||plistNeedsRate(p,plistState().cur))return 'حدّد سعر الدولار';
+  const v=plistPrice(p,tier,factor,plistState().cur,u);
   return v===null?'غير مسعّر':fmt(v)+' '+plistSym();
 }
 function plistUnits(p){return [{name:p.unit||'قطعة',factor:1}].concat((S.units||{})[p.id]||[])}
@@ -5133,7 +5147,7 @@ function plistDraw(){
   out.innerHTML='<div class="m" style="margin:4px">'+L.length+' مادة</div>'+
     (L.slice(0,st.n).map(p=>'<div class="card"><b>'+esc(p.name)+'</b>'+(p.barcode?'<div class="m">'+esc(p.barcode)+'</div>':'')+
       plistUnits(p).map(u=>'<div class="m" style="margin-top:6px">سعر '+esc(u.name)+(u.factor!==1?' ('+fmt(u.factor)+' '+esc(p.unit||'قطعة')+')':'')+'</div>'+
-        tiers.map(t=>'<div class="it"><span>'+t[1]+'</span><b>'+plistShow(p,t[0],u.factor)+'</b></div>').join('')).join('')+
+        tiers.map(t=>'<div class="it"><span>'+t[1]+'</span><b>'+plistShow(p,t[0],u.factor,u)+'</b></div>').join('')).join('')+
     '</div>').join('')||'<div class="card"><div class="empty">لا توجد مادة مطابقة</div></div>')+
     (L.length>st.n?'<button class="b s" style="width:100%" onclick="plistMore()">عرض المزيد ('+(L.length-st.n)+')</button>':'');
 }
@@ -5145,7 +5159,7 @@ function plistPrint(){
   const L=plistRows(),tiers=plistTiers();
   if(!L.length)return toast('لا توجد مواد للطباعة');
   const rows=[];
-  L.forEach(p=>plistUnits(p).forEach(u=>rows.push([esc(p.name),esc(u.name)].concat(tiers.map(t=>plistShow(p,t[0],u.factor))))));
+  L.forEach(p=>plistUnits(p).forEach(u=>rows.push([esc(p.name),esc(u.name)].concat(tiers.map(t=>plistShow(p,t[0],u.factor,u))))));
   repPrint('لائحة أسعار البيع · '+(S.shop.name||''),today()+' · الأسعار بـ'+plistSym(),
     tblHtml(['المادة','الوحدة'].concat(tiers.map(t=>t[1])),rows,null,THP,TDP));
 }
@@ -5314,6 +5328,51 @@ function sayCash(boxes){
   speak(boxes.map(b=>{const usd=b.sys_code=='1011',v=+(usd?b.usd:b.base)||0;
     return b.name+' '+(v<0?'ناقص ':'')+sayNum(Math.abs(v))+' '+(usd?'دولار':sayCur())}).join('. ')||'لا توجد صناديق');
 }
+/* ====== أسعار يدوية للوحدات الإضافية ====== */
+const UNIT_KEY={retail:'price_retail',semi_wholesale:'price_semi',wholesale:'price_wholesale'};
+/* السعر اليدوي بالليرة، أو null إن كان تلقائياً */
+function unitManual(p,u,tier){
+  if(!u)return null;
+  let v=+u[UNIT_KEY[tier]||'price_retail']||0;
+  if(!v){ /* فئة بلا سعر خاص للمادة تأخذ سعر مفرق الوحدة، كما تأخذ المادة سعرها الأساسي */
+    const own=tier==='wholesale'?p.wholesale_price:tier==='semi_wholesale'?p.semi_wholesale_price:null;
+    if(tier!=='retail'&&(own==null||own===''))v=+u.price_retail||0;
+  }
+  return v>0?v*rate(u.price_cur||p.sale_currency||'SYP'):null;
+}
+function cartUnitPrice(i){
+  if(S.mode!=='sale'||i.free)return;
+  const p=S.prods.find(x=>x.id==i.id);if(!p)return;
+  const tier=partnerTier(),u=i.un?(S.units[i.id]||[]).find(x=>x.id==i.un):null,m=unitManual(p,u,tier);
+  if(m!==null){i.base=m/(i.f||1);i.um=true}
+  else if(i.um){i.base=tierPrice(p,tier)*rate(p.sale_currency||'SYP');i.um=false}
+  else return;
+  i.price=+(i.base*(i.f||1)/rate(S.cur)).toFixed(4);
+}
+function unitManualText(p,u){
+  const c=esc(curSym(u.price_cur||p.sale_currency||'SYP')),L=[];
+  [['price_retail','مفرق'],['price_semi','نصف جملة'],['price_wholesale','جملة']].forEach(k=>{if(+u[k[0]]>0)L.push(k[1]+' '+fmt(u[k[0]])+' '+c)});
+  return L.length?'<br>سعر يدوي: '+L.join(' · '):'';
+}
+async function unitPriceEdit(id,pid){
+  const p=S.prods.find(x=>x.id==pid),u=(S.units[pid]||[]).find(x=>x.id==id);if(!p||!u)return;
+  const cur=p.sale_currency||'SYP',c=curSym(cur);
+  /* إن تغيّرت عملة المادة بعد إدخال السعر لا نعيد تعبئة الأرقام القديمة */
+  const val=k=>+u[k]>0&&(u.price_cur||cur)===cur?String(+u[k]):'';
+  const f=await dlg({title:'سعر '+u.name+' ('+c+')',icon:'wallet',yes:'حفظ',
+    fields:[{k:'r',label:'المفرق (فارغ = تلقائي)',val:val('price_retail')},{k:'s',label:'نصف الجملة (فارغ = تلقائي)',val:val('price_semi')},{k:'w',label:'الجملة (فارغ = تلقائي)',val:val('price_wholesale')}],
+    check:v=>[v.r,v.s,v.w].some(t=>String(t||'').trim()&&!(+toEn(t)>0))?'اكتب رقماً أكبر من صفر أو اترك الحقل فارغاً':''});
+  if(!f)return;
+  const n=t=>String(t||'').trim()?+toEn(t):null;
+  const r=await db.rpc('set_unit_price',{p_shop:S.shop.id,p_unit:id,p_retail:n(f.r),p_semi:n(f.s),p_wholesale:n(f.w)});
+  if(r.error)return toast(/set_unit_price|schema cache|does not exist/i.test(r.error.message)?'شغّل ملف unit_prices.sql أولاً':r.error.message);
+  await loadUO();toast('تم حفظ السعر ✓');uoV(pid);
+}
+(function(){
+  const __cu=cu,__rc=recalcCartPrices;
+  cu=function(k,u){__cu(k,u);const i=S.cart[k];if(i){cartUnitPrice(i);cartV()}};
+  recalcCartPrices=function(){__rc();S.cart.forEach(cartUnitPrice);cartV()};
+})();
 async function addPart(...args){return runMutationOnce('addPart',()=>_once_addPart(...args))}
 async function _once_addPart(){
   const n=$('#an').value.trim();if(!n)return toast('الاسم مطلوب');
@@ -5538,7 +5597,7 @@ const _qrC={};
 const waQrUrl=()=>{const n=waNum(S.shop?.whatsapp);if(n.length<9)return '';if(!_qrC[n])try{_qrC[n]=qrDataUrl('https://wa.me/'+n,240)}catch(e){return ''}return _qrC[n]};
 const waGrpUrl=()=>{const sh=S.shop||{};if(sh.wa_img)return sh.wa_img;const l=(sh.wa_group||'').trim();if(!/^https?:\/\//i.test(l))return '';if(!_qrC['g'+l])try{_qrC['g'+l]=qrDataUrl(l,240)}catch(e){return ''}return _qrC['g'+l]};
 const waQrHtml=w=>{const it=[],u=waQrUrl(),g=waGrpUrl();if(u)it.push([u,'تواصل عبر واتساب']);if(g)it.push([g,'انضم لمجموعتنا']);return it.length?`<div style="display:flex;justify-content:center;gap:14px;margin:6px 0">${it.map(([src,l])=>`<div style="text-align:center"><img src="${src}" style="width:${w}px;height:${w}px;object-fit:contain"><div style="font-size:10px">${l}</div></div>`).join('')}</div>`:''};
-const invCnt=x=>{const q=Math.round(x.items.reduce((a,i)=>a+(+lineU(i).q||0),0)*10000)/10000;return `عدد البنود: ${x.items.length} · مجموع الكميات: ${fmt(q)}`};
+const invCnt=x=>{const q=Math.round(x.items.reduce((a,i)=>a+(+lineU(i).q||0),0)*10000)/10000;return `عدد البنود: ${x.items.length} · مجموع الكميات: ${fmt(q)}`+(x.conv?' · '+x.conv:'')};
 /* ====== تفقيط المبلغ بالحروف العربية ====== */
 const TQ={m:['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'],
  f:['','واحدة','اثنتان','ثلاث','أربع','خمس','ست','سبع','ثماني','تسع','عشر','إحدى عشرة','اثنتا عشرة','ثلاث عشرة','أربع عشرة','خمس عشرة','ست عشرة','سبع عشرة','ثماني عشرة','تسع عشرة'],
@@ -6050,6 +6109,53 @@ function mpChanged(){
 </script>
 <script>
 (function(){ ICO.fcast=ICO.stock; })();
+</script>
+<script>
+/* ====== اختصار السؤال الصوتي: index.html?do=voice ====== */
+(function(){
+  let want=false;
+  try{want=new URLSearchParams(location.search).get('do')==='voice'}catch(e){}
+  if(!want)return;
+  let tries=0;
+  const timer=setInterval(()=>{
+    if(++tries>200)return clearInterval(timer);   /* دقيقة: قد يحتاج المستخدم لتسجيل الدخول */
+    if(!(S.shop&&S.role&&document.getElementById('v')))return;
+    clearInterval(timer);
+    try{history.replaceState(null,'',location.pathname)}catch(e){}
+    if(!tabOk('ask'))return toast('السؤال الصوتي يحتاج صلاحية التقارير أو الحسابات');
+    nav('ask');
+    const v=document.getElementById('v');
+    v.insertAdjacentHTML('afterbegin','<div class="card"><button class="b" style="width:100%;min-height:120px;font-size:22px" onclick="voiceStart()">🎙️ اضغط واسأل</button><div class="m" style="margin-top:6px">مثال: رصيد أحمد</div></div>');
+  },300);
+})();
+</script>
+<script>
+/* ====== طباعة فاتورة العملة الأجنبية بالعملة السورية (للطباعة فقط) ====== */
+function printSypOn(){try{return localStorage.printSyp==='1'}catch(e){return false}}
+function setPrintSyp(v){try{localStorage.printSyp=v?'1':'0'}catch(e){}}
+/* نسخة محوّلة بسعر الصرف المحفوظ مع الفاتورة؛ الأصل لا يتغير */
+function sypCopy(x){
+  if(!x||!x.currency||x.currency==='SYP'||!printSypOn())return x;
+  const r=+x.rate;
+  if(!(r>1)){toast('لا يوجد سعر صرف محفوظ لهذه الفاتورة، فستُطبع بعملتها');return x}
+  const c=v=>Math.round((+v||0)*r*100)/100;
+  return Object.assign({},x,{currency:'SYP',rate:1,total:c(x.total),paid:c(x.paid),discount:c(x.discount),
+    items:x.items.map(i=>Object.assign({},i,{p:(+i.p||0)*r})),
+    conv:'محوّلة من '+x.currency+' بسعر '+fmt(r)});
+}
+/* تنفيذ دالة الطباعة على النسخة المحوّلة ثم إعادة الأصل فوراً */
+function withSyp(k,fn){
+  const orig=S.hist[k],c=sypCopy(orig);
+  if(c===orig)return fn(k);
+  S.hist[k]=c;S.noDual=true;
+  try{return fn(k)}finally{S.hist[k]=orig;S.noDual=false}
+}
+(function(){
+  const __po=printObj,__sr=shareReceipt,__pdf=invPdf;
+  printObj=function(x){const c=sypCopy(x);if(c===x)return __po(x);S.noDual=true;try{return __po(c)}finally{S.noDual=false}};
+  shareReceipt=function(k){return withSyp(k,__sr)};
+  invPdf=function(k){return withSyp(k,__pdf)};
+})();
 </script>
 </body>
 </html>
