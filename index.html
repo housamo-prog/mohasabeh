@@ -2206,7 +2206,7 @@ const dualS=(x,a)=>{const v=dualV(x,a);return fmt(v.s)+' '+BCUR()+'<br>$'+fmt(v.
 const dualL=(x,a)=>{const v=dualV(x,a);return fmt(v.s)+' '+BCUR()+' / $'+fmt(v.u)};
 function printObj(x){
   const dual=x.kind=='sale'&&dualOn(),m=a=>dual?dualL(x,a):fmt(a),R=dualR(x),th=(()=>{try{return localStorage.paper==='80'||localStorage.paper==='58'}catch(e){return false}})();
-  $('#rcpt').innerHTML=`${coHdr()}<div style="text-align:center;font-size:17px;font-weight:700;margin-top:4px">${invTitle(x)}${x.voided_at?' (ملغاة)':''}</div>${x.kind=='sale'?waQrHtml(80):''}<div style="text-align:center">${x.kind=='sale'?'بيع':'شراء'}${x.invoice_no?' رقم '+x.invoice_no:''} · ${x.date}</div>${th&&(cn=>cn&&!/^(بدون|نقدي)/.test(cn))(String((x.partners&&x.partners.name)||'').trim())?`<div class="tk-cust">الزبون: ${esc(String(x.partners.name).trim())}</div>`:''}<hr>
+  $('#rcpt').innerHTML=`${coHdr()}<div style="text-align:center;font-size:17px;font-weight:700;margin-top:4px">${invTitle(x)}${x.voided_at?' (ملغاة)':''}</div>${x.kind=='sale'?waQrHtml(80):''}<div style="text-align:center">${x.kind=='sale'?'بيع':'شراء'}${x.invoice_no?' رقم '+x.invoice_no:''} · ${x.date}</div>${(cn=>cn&&!/^(بدون|نقدي)/.test(cn))(String((x.partners&&x.partners.name)||'').trim())?`<div class="tk-cust">الزبون: ${esc(String(x.partners.name).trim())}</div>`:''}<hr>
   ${th?`<div class="tk-head"><span>الصنف</span><span>الإجمالي</span></div>${x.items.map(i=>{const L=lineU(i);return `<div class="tk-item"><div class="tk-name">${esc(i.n)}</div>${i.note?`<div class="tk-note">${esc(i.note)}</div>`:''}<div class="tk-row"><span>${fmt(L.q)} ${esc(L.u)} × ${dual?dualS(x,L.p):fmt(L.p)}</span><span>${dual?dualS(x,L.t):fmt(L.t)}</span></div></div>`}).join('')}`:`<table><tr><th style="text-align:right">الصنف</th><th>الكمية × السعر</th><th>الإجمالي</th></tr>${x.items.map(i=>{const L=lineU(i);return dual?`<tr><td>${esc(i.n)}${i.note?`<br><small>${esc(i.note)}</small>`:''}<td>${fmt(L.q)} ${esc(L.u)}×<br>${dualS(x,L.p)}<td>${dualS(x,L.t)}`:`<tr><td>${esc(i.n)}${i.note?`<br><small>${esc(i.note)}</small>`:''}<td>${fmt(L.q)} ${esc(L.u)}×${fmt(L.p)}<td>${fmt(L.t)}`}).join('')}</table>`}<hr>
   ${th?`${+x.discount>0?`<div class="tk-tot"><span>المجموع قبل الحسم</span><span>${m(+x.total+ +x.discount)}</span></div><div class="tk-tot"><span>${x.kind=='sale'?'الحسم الممنوح':'الحسم المكتسب'}</span><span>-${m(x.discount)}</span></div>`:''}<div class="tk-big"><span>${+x.discount>0?'الصافي':'الإجمالي'}</span><span>${dual?dualL(x,x.total):fmt(x.total)+' '+x.currency}</span></div><div class="tk-tot"><span>المدفوع</span><span>${m(x.paid)}</span></div><div class="tk-tot"><span>المتبقي</span><span>${m(x.total-x.paid)}</span></div>${dual?`<div class="tk-note">سعر الصرف: 1$ = ${fmt(R.ru)} ${BCUR()}</div>`:''}`:`${+x.discount>0?`المجموع قبل الحسم: ${m(+x.total+ +x.discount)}<br>${x.kind=='sale'?'الحسم الممنوح':'الحسم المكتسب'}: -${m(x.discount)}<br>`:''}<div class="invtot"><b>${+x.discount>0?'الصافي':'الإجمالي'}: ${dual?dualL(x,x.total):fmt(x.total)+' '+x.currency}</b><br>المدفوع: ${m(x.paid)}<br>المتبقي: ${m(x.total-x.paid)}${dual?`<br><small>سعر الصرف: 1$ = ${fmt(R.ru)} ${BCUR()}</small>`:''}</div>`}<hr><div style="font-size:12px">${tafqeet(x.total,x.currency)}</div><div style="font-size:11px;margin-top:4px">${invCnt(x)}</div>`;
   $('#rcpt').insertAdjacentHTML('beforeend',coFtr());
@@ -4404,6 +4404,7 @@ function receiptCanvas(x,paper){
   if(S.shop.phones)add(S.shop.phones);
   sep();
   add((x.kind=='sale'?'فاتورة بيع':'فاتورة شراء')+(x.invoice_no?' #'+x.invoice_no:''),{b:true});
+  {const cn=String((x.partners&&x.partners.name)||'').trim();if(cn&&!/^(بدون|نقدي)/.test(cn))add('الزبون: '+cn,{b:true});}
   if(x.conv)add(x.conv);
   add(x.date||'');
   sep();
@@ -6214,6 +6215,13 @@ document.head.appendChild(st);
 (function(){
  const st=document.createElement('style');
 st.textContent='@media print{#rcpt:not(.a4inv) .tk-cust{text-align:center;font-weight:700;margin:4px 0;}#rcpt:not(.a4inv) .tk-big{border:1px solid #000;border-radius:4px;padding:4px 6px;margin:6px 0;border-top:1px solid #000;}}';
+document.head.appendChild(st);
+})();
+</script>
+<script>
+(function(){
+ const st=document.createElement('style');
+st.textContent='@media print{#rcpt.a4inv .tk-cust{text-align:center;font-weight:700;margin:6px 0;font-size:14px;}}';
 document.head.appendChild(st);
 })();
 </script>
