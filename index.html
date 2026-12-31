@@ -314,6 +314,29 @@ main {
 <script>
 const URL_='https://xeeqyedzueuzdlfsqjyh.supabase.co',KEY='sb_publishable_mELxzgngQxrZ3JZuyNJqGg_Aw7jGUEg';
 const db=supabase.createClient(URL_,KEY,{global:{fetch:(u,o={})=>{if(o.signal)return fetch(u,o);const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);return fetch(u,{...o,signal:c.signal}).finally(()=>clearTimeout(t))}}});
+/* ====== نسيت كلمة السر: رابط على الإيميل ====== */
+/* يُسجَّل فور إنشاء الاتصال حتى لا يفوت حدث فتح الرابط */
+db.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>recoverPw(),300)});
+async function forgotPw(){
+  const e=((document.getElementById('em')||{}).value||'').trim();
+  if(!/^\S+@\S+\.\S+$/.test(e))return toast('اكتب إيميلك في الحقل أولاً ثم اضغط «نسيت كلمة السر»');
+  if(!navigator.onLine)return toast('يحتاج اتصالاً بالإنترنت');
+  const {error}=await db.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});
+  if(error)return toast(/rate limit|security purposes/i.test(error.message)?'أُرسلت طلبات كثيرة، انتظر قليلاً ثم حاول':'تعذّر الإرسال، تواصل مع الدعم');
+  toast('إن كان الإيميل مسجلاً فسيصلك رابط. افحص البريد والمهملات');
+}
+async function recoverPw(){
+  for(;;){
+    const f=await dlg({title:'اختر كلمة سر جديدة',icon:'info',yes:'حفظ',
+      fields:[{k:'a',label:'كلمة السر الجديدة (6 أحرف على الأقل)',pw:true},{k:'b',label:'أعد كتابتها',pw:true}],
+      check:v=>v.a.length<6?'6 أحرف على الأقل':v.a!==v.b?'الكلمتان غير متطابقتين':''});
+    if(!f){await db.auth.signOut();location.reload();return}
+    const r=await db.auth.updateUser({password:f.a});
+    if(!r.error)return toast('تم حفظ كلمة السر الجديدة ✓');
+    toast('لم تُحفظ: '+r.error.message);
+  }
+}
+if(/error_code=otp_expired|error=access_denied/.test(location.hash))setTimeout(()=>toast('الرابط منتهٍ أو استُعمل سابقاً، اطلب رابطاً جديداً'),1500);
 const BRAND='الوسام للمحاسبة والمستودعات',WA='963933267910',WAV='+963 933 267 910';
 const waLink=()=>'https://wa.me/'+WA+'?text='+encodeURIComponent('مرحباً، أحتاج مساعدة بخصوص '+BRAND);
 const $=s=>document.querySelector(s);
@@ -407,7 +430,7 @@ function dlg(o){return new Promise(res=>{
     if(f.checks)return lab+`<div style="max-height:45vh;overflow:auto;display:grid;gap:8px">${f.checks.map(([v,l])=>`<label style="display:flex;gap:10px;align-items:center;padding:8px"><input type=checkbox name="${id}" value="${esc(v)}" ${(f.val||[]).includes(v)?'checked':''} style="width:20px;height:20px;margin:0"><span>${esc(l)}</span></label>`).join('')}</div>`;
     if(f.area)return lab+`<textarea id=${id} rows=${f.rows||7} style="resize:vertical;line-height:1.7">${esc(f.val??'')}</textarea>`;
     if(f.opts)return lab+`<select id=${id}>${f.opts.map(([v,l])=>`<option value="${esc(v)}"${String(v)==String(f.val??'')?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
-    return lab+`<input id=${id} ${f.num?'inputmode=decimal dir=ltr':f.tel?'type=tel dir=ltr':f.ltr?'dir=ltr':''} value="${esc(f.val??'')}" placeholder="${esc(f.ph||'')}" autocomplete=off ${o.title&&!f.label?`aria-label="${esc(o.title)}"`:''}>`}).join('');
+    return lab+`<input id=${id} ${f.pw?'type=password dir=ltr':f.num?'inputmode=decimal dir=ltr':f.tel?'type=tel dir=ltr':f.ltr?'dir=ltr':''} value="${esc(f.val??'')}" placeholder="${esc(f.ph||'')}" autocomplete=off ${o.title&&!f.label?`aria-label="${esc(o.title)}"`:''}>`}).join('');
   const btns=o.choices?o.choices.map(([v,l],i)=>`<button type=button class="b${i?' s':''}" data-v=${i}>${esc(l)}</button>`).join(''):`<button type=submit class="b${o.danger?' d':''}">${esc(o.yes||'موافق')}</button>`;
   bg.innerHTML=`<div class=dlg role=${o.danger?'alertdialog':'dialog'} aria-modal=true aria-labelledby=dlgT ${o.msg?'aria-describedby=dlgM':''}><form novalidate>
   <div class=dlg-h><span class="dlg-ic${o.danger?' neg':''}">${ic(o.icon||(o.danger?'alert':'info'),21)}</span><b id=dlgT>${esc(o.title||'')}</b></div>
@@ -633,7 +656,8 @@ async function boot(){
 function authView(){
   $('#app').innerHTML=`<main><div class=card style="text-align:center"><img src="icon-192.png" width=96 height=96 alt="" style="border-radius:22px;box-shadow:0 4px 14px rgba(0,0,0,.25)"><h2 style="margin:10px 0 14px">${BRAND}</h2>
   <input id=em type=email dir=ltr placeholder="الإيميل"><input id=pw type=password dir=ltr placeholder="كلمة السر (6 أحرف على الأقل)">
-  <div class=row><button class=b onclick="auth(0)">دخول</button><button class="b s" onclick="auth(1)">حساب جديد</button></div></div>
+  <div class=row><button class=b onclick="auth(0)">دخول</button><button class="b s" onclick="auth(1)">حساب جديد</button></div>
+  <button type=button onclick="forgotPw()" style="background:none;border:0;color:inherit;text-decoration:underline;margin-top:12px">نسيت كلمة السر؟</button></div>
   <div class=m style="text-align:center;margin-top:8px">للتواصل والدعم: <a href="${waLink()}" target=_blank rel=noopener>واتساب <span dir=ltr>${WAV}</span></a></div></main>`
 }
 async function auth(up){
@@ -727,7 +751,7 @@ function shell(){
   <button class=ibtn onclick="logout()" title="خروج" aria-label="خروج">${ic('logout')}</button></div></header><div id=cs style="display:none"></div>
   <div class=lay><aside id=side aria-label="القائمة الرئيسية"><div class=side-h><b>القائمة</b><button class=ibtn onclick="drawer(0)" aria-label="إغلاق القائمة">${ic('x')}</button></div>
   <nav class=snav>${GROUPS.map(([g,ks])=>{const v=ks.filter(k=>TABS[k]&&tabOk(k));return v.length?(g?`<div class=sg>${g}</div>`:'')+v.map(k=>`<button data-k=${k} onclick="nav('${k}')">${ic(k)}<span>${TABS[k]}</span></button>`).join(''):''}).join('')}</nav>
-  <div class=side-f><button class="b s thm" onclick="toggleTheme()"><span class=thb style="display:contents"></span><span class=thl></span></button><button class="b s ib" style="display:none" onclick="installApp()">${ic('dl',18)}تثبيت التطبيق</button><a class=m href="${waLink()}" target=_blank rel=noopener style="display:flex;align-items:center;gap:8px;justify-content:center;color:var(--m)">${ic('wa',16)}الدعم: <span dir=ltr>${WAV}</span></a></div></aside>
+  <div class=side-f><button class="b s" onclick="changePw()">🔑 تغيير كلمة السر</button><button class="b s thm" onclick="toggleTheme()"><span class=thb style="display:contents"></span><span class=thl></span></button><button class="b s ib" style="display:none" onclick="installApp()">${ic('dl',18)}تثبيت التطبيق</button><a class=m href="${waLink()}" target=_blank rel=noopener style="display:flex;align-items:center;gap:8px;justify-content:center;color:var(--m)">${ic('wa',16)}الدعم: <span dir=ltr>${WAV}</span></a></div></aside>
   <div class=pg><div id=stk><div id=cb onclick="cashBar(true)" title="اضغط للتحديث" style="display:none"></div></div><main id=v></main>
   <footer class=m style="text-align:center">${BRAND} · <a href="${waLink()}" target=_blank rel=noopener>واتساب <span dir=ltr>${WAV}</span></a><br><button class="b s ib" style="display:none;margin-top:8px" onclick="installApp()">${ic('dl',18)} تثبيت التطبيق</button></footer></div></div>
   <div id=scrim onclick="drawer(0)"></div>
@@ -2017,6 +2041,11 @@ const GUIDE=[
 <li>اكتب سعر المفرق أو نصف الجملة أو الجملة بعملة المادة. الحقل الفارغ يبقى تلقائياً (سعر الأساسية × عدد القطع).</li>
 <li>يطبَّق في البيع عند اختيار الوحدة، وفي لائحة الأسعار. لا يغيّر الفواتير السابقة.</li>
 <li>السعر اليدوي ثابت: إن غيّرت سعر المادة الأساسي فراجعه.</li>
+</ul>`},
+{t:'🔑 كلمة السر: تغييرها أو نسيانها',o:0,h:`<ul>
+<li><b>تغييرها</b>: من <b>المزيد</b>، في أسفل القائمة <b>تغيير كلمة السر</b>. تحتاج الحالية والجديدة (6 أحرف على الأقل).</li>
+<li><b>نسيتها</b>: في شاشة الدخول اكتب إيميلك ثم <b>نسيت كلمة السر؟</b>، وافتح الرابط الذي يصلك واكتب كلمة جديدة. إن لم يصل (افحص المهملات) فراسل الدعم الفني.</li>
+<li>لا تعطِ كلمة سرك لأحد، ولا تستعملها لمستخدم آخر.</li>
 </ul>`}
 ];
 
@@ -2178,8 +2207,8 @@ const dualL=(x,a)=>{const v=dualV(x,a);return fmt(v.s)+' '+BCUR()+' / $'+fmt(v.u
 function printObj(x){
   const dual=x.kind=='sale'&&dualOn(),m=a=>dual?dualL(x,a):fmt(a),R=dualR(x),th=(()=>{try{return localStorage.paper==='80'||localStorage.paper==='58'}catch(e){return false}})();
   $('#rcpt').innerHTML=`${coHdr()}<div style="text-align:center;font-size:17px;font-weight:700;margin-top:4px">${invTitle(x)}${x.voided_at?' (ملغاة)':''}</div>${x.kind=='sale'?waQrHtml(80):''}<div style="text-align:center">${x.kind=='sale'?'بيع':'شراء'}${x.invoice_no?' رقم '+x.invoice_no:''} · ${x.date}</div><hr>
-  <table>${!th?'<tr><th style="text-align:right">الصنف</th><th>الكمية × السعر</th><th>الإجمالي</th></tr>':''}${x.items.map(i=>{const L=lineU(i);return dual?`<tr><td>${esc(i.n)}${i.note?`<br><small>${esc(i.note)}</small>`:''}<td>${fmt(L.q)} ${esc(L.u)}×<br>${dualS(x,L.p)}<td>${dualS(x,L.t)}`:`<tr><td>${esc(i.n)}${i.note?`<br><small>${esc(i.note)}</small>`:''}<td>${fmt(L.q)} ${esc(L.u)}×${fmt(L.p)}<td>${fmt(L.t)}`}).join('')}</table><hr>
-  ${+x.discount>0?`المجموع قبل الحسم: ${m(+x.total+ +x.discount)}<br>${x.kind=='sale'?'الحسم الممنوح':'الحسم المكتسب'}: -${m(x.discount)}<br>`:''}<div class="invtot"><b>${+x.discount>0?'الصافي':'الإجمالي'}: ${dual?dualL(x,x.total):fmt(x.total)+' '+x.currency}</b><br>المدفوع: ${m(x.paid)}<br>المتبقي: ${m(x.total-x.paid)}${dual?`<br><small>سعر الصرف: 1$ = ${fmt(R.ru)} ${BCUR()}</small>`:''}</div><hr><div style="font-size:12px">${tafqeet(x.total,x.currency)}</div><div style="font-size:11px;margin-top:4px">${invCnt(x)}</div>`;
+  ${th?`<div class="tk-head"><span>الصنف</span><span>الإجمالي</span></div>${x.items.map(i=>{const L=lineU(i);return `<div class="tk-item"><div class="tk-name">${esc(i.n)}</div>${i.note?`<div class="tk-note">${esc(i.note)}</div>`:''}<div class="tk-row"><span>${fmt(L.q)} ${esc(L.u)} × ${dual?dualS(x,L.p):fmt(L.p)}</span><span>${dual?dualS(x,L.t):fmt(L.t)}</span></div></div>`}).join('')}`:`<table><tr><th style="text-align:right">الصنف</th><th>الكمية × السعر</th><th>الإجمالي</th></tr>${x.items.map(i=>{const L=lineU(i);return dual?`<tr><td>${esc(i.n)}${i.note?`<br><small>${esc(i.note)}</small>`:''}<td>${fmt(L.q)} ${esc(L.u)}×<br>${dualS(x,L.p)}<td>${dualS(x,L.t)}`:`<tr><td>${esc(i.n)}${i.note?`<br><small>${esc(i.note)}</small>`:''}<td>${fmt(L.q)} ${esc(L.u)}×${fmt(L.p)}<td>${fmt(L.t)}`}).join('')}</table>`}<hr>
+  ${th?`${+x.discount>0?`<div class="tk-tot"><span>المجموع قبل الحسم</span><span>${m(+x.total+ +x.discount)}</span></div><div class="tk-tot"><span>${x.kind=='sale'?'الحسم الممنوح':'الحسم المكتسب'}</span><span>-${m(x.discount)}</span></div>`:''}<div class="tk-big"><span>${+x.discount>0?'الصافي':'الإجمالي'}</span><span>${dual?dualL(x,x.total):fmt(x.total)+' '+x.currency}</span></div><div class="tk-tot"><span>المدفوع</span><span>${m(x.paid)}</span></div><div class="tk-tot"><span>المتبقي</span><span>${m(x.total-x.paid)}</span></div>${dual?`<div class="tk-note">سعر الصرف: 1$ = ${fmt(R.ru)} ${BCUR()}</div>`:''}`:`${+x.discount>0?`المجموع قبل الحسم: ${m(+x.total+ +x.discount)}<br>${x.kind=='sale'?'الحسم الممنوح':'الحسم المكتسب'}: -${m(x.discount)}<br>`:''}<div class="invtot"><b>${+x.discount>0?'الصافي':'الإجمالي'}: ${dual?dualL(x,x.total):fmt(x.total)+' '+x.currency}</b><br>المدفوع: ${m(x.paid)}<br>المتبقي: ${m(x.total-x.paid)}${dual?`<br><small>سعر الصرف: 1$ = ${fmt(R.ru)} ${BCUR()}</small>`:''}</div>`}<hr><div style="font-size:12px">${tafqeet(x.total,x.currency)}</div><div style="font-size:11px;margin-top:4px">${invCnt(x)}</div>`;
   $('#rcpt').insertAdjacentHTML('beforeend',coFtr());
   $('#rcpt').classList.toggle('a4inv',!th);
   print()
@@ -5373,6 +5402,23 @@ async function unitPriceEdit(id,pid){
   cu=function(k,u){__cu(k,u);const i=S.cart[k];if(i){cartUnitPrice(i);cartV()}};
   recalcCartPrices=function(){__rc();S.cart.forEach(cartUnitPrice);cartV()};
 })();
+/* ====== تغيير كلمة السر من داخل البرنامج ====== */
+async function changePw(){
+  drawer(0);
+  if(!navigator.onLine)return toast('تغيير كلمة السر يحتاج اتصالاً بالإنترنت');
+  const f=await dlg({title:'تغيير كلمة السر',icon:'info',yes:'حفظ',
+    fields:[{k:'old',label:'كلمة السر الحالية',pw:true},{k:'a',label:'كلمة السر الجديدة (6 أحرف على الأقل)',pw:true},{k:'b',label:'أعد كتابة الجديدة',pw:true}],
+    check:v=>!v.old?'اكتب كلمة السر الحالية':v.a.length<6?'الجديدة 6 أحرف على الأقل':v.a!==v.b?'الكلمتان الجديدتان غير متطابقتين':v.a===v.old?'الجديدة يجب أن تختلف عن الحالية':''});
+  if(!f)return;
+  const {data:u,error:ue}=await db.auth.getUser();
+  if(ue||!u||!u.user)return toast('تعذّر التحقق من الحساب، سجّل الدخول من جديد');
+  /* التحقق من الحالية حتى لا يغيّرها من يجد الجهاز مفتوحاً */
+  const s=await db.auth.signInWithPassword({email:u.user.email,password:f.old});
+  if(s.error)return toast(/invalid login/i.test(s.error.message)?'كلمة السر الحالية غير صحيحة':s.error.message);
+  const r=await db.auth.updateUser({password:f.a});
+  if(r.error)return toast('لم تتغير كلمة السر: '+r.error.message);
+  toast('تم تغيير كلمة السر ✓');
+}
 async function addPart(...args){return runMutationOnce('addPart',()=>_once_addPart(...args))}
 async function _once_addPart(){
   const n=$('#an').value.trim();if(!n)return toast('الاسم مطلوب');
@@ -6155,6 +6201,13 @@ function withSyp(k,fn){
   printObj=function(x){const c=sypCopy(x);if(c===x)return __po(x);S.noDual=true;try{return __po(c)}finally{S.noDual=false}};
   shareReceipt=function(k){return withSyp(k,__sr)};
   invPdf=function(k){return withSyp(k,__pdf)};
+})();
+</script>
+<script>
+(function(){
+ const st=document.createElement('style');
+st.textContent='@media print{#rcpt:not(.a4inv){font-size:12px;line-height:1.35;}#rcpt:not(.a4inv) hr{border:0;border-top:1px dashed #000;margin:5px 0;}#rcpt:not(.a4inv) .tk-head,#rcpt:not(.a4inv) .tk-row,#rcpt:not(.a4inv) .tk-tot,#rcpt:not(.a4inv) .tk-big{display:flex;justify-content:space-between;gap:6px;}#rcpt:not(.a4inv) .tk-head{font-weight:700;border-bottom:1px solid #000;padding-bottom:2px;}#rcpt:not(.a4inv) .tk-item{border-bottom:1px dotted #000;padding:4px 0;}#rcpt:not(.a4inv) .tk-name{font-weight:700;}#rcpt:not(.a4inv) .tk-note{font-size:11px;}#rcpt:not(.a4inv) .tk-tot{padding:1px 0;}#rcpt:not(.a4inv) .tk-big{font-size:15px;font-weight:700;border-top:1px solid #000;border-bottom:1px solid #000;padding:4px 0;margin:4px 0;}#rcpt:not(.a4inv) .invtot{border:0;padding:0;margin:0;width:auto;}}';
+document.head.appendChild(st);
 })();
 </script>
 </body>
