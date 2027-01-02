@@ -1094,7 +1094,7 @@ async function partnerV(id){
   ${c?`<h3 class="${r>0?'neg':''}">لنا عليه: ${fmt(r)}</h3>`:''}${sp?`<h3 class="${pa>0?'neg':''}">له علينا: ${fmt(pa)}</h3>`:''}${cl}${p.blocked?'<div class="m neg">🚫 الحساب موقوف: لا يمكن البيع الآجل</div>':''}${+p.credit_limit>0?`<div class="m ${r>+p.credit_limit?'neg':''}">سقف الدين: ${fmt(p.credit_limit)} ${BCUR()}${r>+p.credit_limit?' (تجاوز السقف)':''}</div>`:''}
   ${c&&r>0?`<button class="b wa" style="width:100%;margin:8px 0" onclick="remind('${id}')">${ic('wa',18)} تذكير عبر واتساب</button><div class="m rl" data-rl="${id}" style="text-align:center;margin:-4px 0 8px">${rlTxt(id)}</div>`:''}
   <div class=row>${c?`<button class=b onclick="rcvGo('${id}','receipt')">سند قبض</button>`:''}${sp?`<button class=b onclick="rcvGo('${id}','payment')">سند دفع</button>`:''}</div>
-  <div class=row style="margin-top:8px">${sp?`<button class="b s" onclick="supplierPricesV('${id}')">أسعار الشراء</button>`:''}${tabOk('recon')?`<button class="b s" onclick="reconGo('partner','${id}')">مطابقة الحساب</button>`:''}<button class="b s" onclick="openBal('${id}')">رصيد افتتاحي</button>${p.kind=='both'?`<button class="b s" onclick="offsetP('${id}',${Math.max(0,Math.min(r,pa))})">مقاصة</button>`:''}${p.kind!='supplier'?`<button class="b s" onclick="discountP('${id}','customer')">حسم للزبون</button>`:''}${p.kind!='customer'?`<button class="b s" onclick="discountP('${id}','supplier')">حسم من المورد</button>`:''}<button class="b s" onclick="discountVoidP('${id}')">إلغاء حسم</button><button class="b s" onclick="editPartner('${id}')">تعديل</button></div>
+  <div class=row style="margin-top:8px">${sp?`<button class="b s" onclick="supplierPricesV('${id}')">أسعار الشراء</button>`:''}${tabOk('recon')?`<button class="b s" onclick="reconGo('partner','${id}')">مطابقة الحساب</button>`:''}<button class="b s" onclick="openBal('${id}')">رصيد افتتاحي</button><button class="b s" onclick="openingVoid('${id}')">إلغاء رصيد افتتاحي</button>${p.kind=='both'?`<button class="b s" onclick="offsetP('${id}',${Math.max(0,Math.min(r,pa))})">مقاصة</button>`:''}${p.kind!='supplier'?`<button class="b s" onclick="discountP('${id}','customer')">حسم للزبون</button>`:''}${p.kind!='customer'?`<button class="b s" onclick="discountP('${id}','supplier')">حسم من المورد</button>`:''}<button class="b s" onclick="discountVoidP('${id}')">إلغاء حسم</button><button class="b s" onclick="editPartner('${id}')">تعديل</button></div>
   <button class="b s" style="width:100%;margin-top:8px" onclick="debtV()">رجوع</button></div><div class=card id=stm></div>`;
   stmtCard({partner:id,nat:p.kind!='supplier',title:'كشف حساب '+KL(p.kind)+' '+p.name+(p.kind=='both'?' (الرصيد الصافي: موجب = لنا عليه، سالب = له علينا)':'')})
 }
@@ -2046,6 +2046,12 @@ const GUIDE=[
 <li><b>تغييرها</b>: من <b>المزيد</b>، في أسفل القائمة <b>تغيير كلمة السر</b>. تحتاج الحالية والجديدة (6 أحرف على الأقل).</li>
 <li><b>نسيتها</b>: في شاشة الدخول اكتب إيميلك ثم <b>نسيت كلمة السر؟</b>، وافتح الرابط الذي يصلك واكتب كلمة جديدة. إن لم يصل (افحص المهملات) فراسل الدعم الفني.</li>
 <li>لا تعطِ كلمة سرك لأحد، ولا تستعملها لمستخدم آخر.</li>
+</ul>`},
+{t:'↩️ إلغاء رصيد افتتاحي لزبون أو مورد',o:0,h:`<ul>
+<li>افتح الزبون أو المورد من <b>الديون</b>، ثم اضغط <b>إلغاء رصيد افتتاحي</b> (للمالك).</li>
+<li>اختر الرصيد من القائمة، ثم أكّد. يُسجَّل قيد عكسي بتاريخ اليوم، فيصبح صافي الرصيد الافتتاحي صفراً.</li>
+<li>القيد الأصلي لا يُحذف، ويبقى ظاهراً في السجل.</li>
+<li>لا يمكن إلغاء الرصيد نفسه مرتين.</li>
 </ul>`}
 ];
 
@@ -5419,6 +5425,24 @@ async function changePw(){
   const r=await db.auth.updateUser({password:f.a});
   if(r.error)return toast('لم تتغير كلمة السر: '+r.error.message);
   toast('تم تغيير كلمة السر ✓');
+}
+/* ====== إلغاء الرصيد الافتتاحي لطرف (بقيد عكسي) ====== */
+async function openingVoid(pid){
+  if(S.role!=='owner')return toast('للمالك فقط');
+  const {data,error}=await db.rpc('partner_openings',{p_shop:S.shop.id,p_partner:pid});
+  if(error)return toast(/does not exist|schema cache/i.test(error.message||'')?'شغّل ملف partner_opening_void.sql أولاً':error.message);
+  const live=(data||[]).filter(x=>!x.voided);
+  if(!live.length)return toast('لا يوجد رصيد افتتاحي فعّال لهذا الطرف');
+  const f=await dlg({title:'إلغاء رصيد افتتاحي',icon:'alert',yes:'متابعة',
+    fields:[{k:'e',label:'اختر الرصيد',val:live[0].entry_id,opts:live.map(x=>[x.entry_id,x.entry_date+' · '+(x.side=='customer'?'لنا عنده':'علينا له')+' · '+fmt(x.amount)+' '+(x.currency||'SYP')])}]});
+  if(!f)return;
+  const sel=live.find(x=>String(x.entry_id)===String(f.e));
+  if(!sel)return;
+  if(!await ok('تأكيد الإلغاء',{msg:'سيُسجَّل قيد عكسي بتاريخ اليوم يلغي الرصيد الافتتاحي بمبلغ '+fmt(sel.amount)+' '+(sel.currency||'SYP')+'. الرصيد الأصلي يبقى ظاهراً في السجل. هل تريد المتابعة؟',danger:true,yes:'إلغاء الرصيد',no:'رجوع'}))return;
+  const r=await db.rpc('void_opening_entry',{p_shop:S.shop.id,p_entry:sel.entry_id});
+  if(r.error)return toast(r.error.message);
+  toast('تم إلغاء الرصيد الافتتاحي ✓');
+  partnerV(pid);
 }
 async function addPart(...args){return runMutationOnce('addPart',()=>_once_addPart(...args))}
 async function _once_addPart(){
